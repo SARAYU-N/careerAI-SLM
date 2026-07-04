@@ -1,0 +1,2155 @@
+{
+  "info": {
+    "name": "CareerAI SLM — Full API Collection",
+    "description": "Complete endpoint coverage for CareerAI SLM backend. Set {{base_url}} to http://localhost:8000, {{token}} to a candidate/user JWT, {{admin_token}} to an admin JWT.",
+    "_postman_id": "careerAI-slm-full-v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",       "value": "http://localhost:8000" },
+    { "key": "token",          "value": "<paste_candidate_jwt_here>" },
+    { "key": "admin_token",    "value": "<paste_admin_jwt_here>" },
+    { "key": "manager_token",  "value": "<paste_manager_jwt_here>" },
+    { "key": "user_id",        "value": "<24-char-mongo-id>" },
+    { "key": "session_id",     "value": "<interview-session-uuid>" },
+    { "key": "resume_id",      "value": "<24-char-mongo-id>" },
+    { "key": "analysis_id",    "value": "<24-char-mongo-id>" },
+    { "key": "exam_id",        "value": "<24-char-mongo-id>" },
+    { "key": "assignment_id",  "value": "<24-char-mongo-id>" },
+    { "key": "dept_id",        "value": "<24-char-mongo-id>" },
+    { "key": "benchmark_id",   "value": "<24-char-mongo-id>" },
+    { "key": "notif_id",       "value": "<24-char-mongo-id>" },
+    { "key": "roadmap_id",     "value": "<24-char-mongo-id>" },
+    { "key": "cert_id",        "value": "<24-char-mongo-id>" },
+    { "key": "path_id",        "value": "<24-char-mongo-id>" },
+    { "key": "agent_session_id", "value": "<agent-session-uuid>" }
+  ],
+  "item": [
+
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@company.com\",\n  \"password\": \"Admin@1234\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Get Current User (me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/auth/me", "host": ["{{base_url}}"], "path": ["api","auth","me"] }
+          }
+        },
+        {
+          "name": "Change Password (self)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"OldPass@1234\",\n  \"new_password\": \"NewPass@1234\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/auth/change-password", "host": ["{{base_url}}"], "path": ["api","auth","change-password"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/auth/logout", "host": ["{{base_url}}"], "path": ["api","auth","logout"] }
+          }
+        },
+        {
+          "name": "Register (Disabled — returns 403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new@company.com\",\n  \"password\": \"Pass@1234\",\n  \"full_name\": \"New User\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/auth/register", "host": ["{{base_url}}"], "path": ["api","auth","register"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Interview",
+      "item": [
+        {
+          "name": "Start Role Interview",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Software Engineer\",\n  \"mode\": \"text\",\n  \"max_questions\": 6,\n  \"user_id\": \"{{user_id}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/interview/start/role", "host": ["{{base_url}}"], "path": ["api","interview","start","role"] }
+          }
+        },
+        {
+          "name": "Start Resume Interview",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "resume_file", "type": "file", "src": "/path/to/resume.pdf", "description": "PDF or DOCX resume" },
+                { "key": "resume_summary", "value": "", "type": "text" },
+                { "key": "mode", "value": "text", "type": "text" },
+                { "key": "max_questions", "value": "6", "type": "text" },
+                { "key": "user_id", "value": "{{user_id}}", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/interview/start/resume", "host": ["{{base_url}}"], "path": ["api","interview","start","resume"] }
+          }
+        },
+        {
+          "name": "Submit Answer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"answer\": \"I have 3 years of experience in Python and worked on REST APIs using FastAPI and Django.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/interview/answer", "host": ["{{base_url}}"], "path": ["api","interview","answer"] }
+          }
+        },
+        {
+          "name": "End Interview",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"{{session_id}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/interview/end", "host": ["{{base_url}}"], "path": ["api","interview","end"] }
+          }
+        },
+        {
+          "name": "Get Interview Report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/interview/report/{{session_id}}", "host": ["{{base_url}}"], "path": ["api","interview","report","{{session_id}}"] }
+          }
+        },
+        {
+          "name": "List Interview Sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/interview/sessions?user_id={{user_id}}&status=completed&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["api","interview","sessions"],
+              "query": [
+                { "key": "user_id", "value": "{{user_id}}" },
+                { "key": "status", "value": "completed" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Session (MongoDB)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/interview/sessions/{{session_id}}/mongodb", "host": ["{{base_url}}"], "path": ["api","interview","sessions","{{session_id}}","mongodb"] }
+          }
+        },
+        {
+          "name": "Delete Interview Session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/interview/sessions/{{session_id}}", "host": ["{{base_url}}"], "path": ["api","interview","sessions","{{session_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Resume Analysis",
+      "item": [
+        {
+          "name": "Analyze Resume vs JD (text)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "resume", "type": "file", "src": "/path/to/resume.pdf", "description": "PDF or DOCX" },
+                { "key": "job_description_text", "value": "We are looking for a Python developer with FastAPI, MongoDB, Docker experience...", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/resume/analyze", "host": ["{{base_url}}"], "path": ["api","resume","analyze"] }
+          }
+        },
+        {
+          "name": "Analyze Resume vs JD (file upload)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "resume", "type": "file", "src": "/path/to/resume.pdf" },
+                { "key": "job_description_file", "type": "file", "src": "/path/to/jd.pdf" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/resume/analyze", "host": ["{{base_url}}"], "path": ["api","resume","analyze"] }
+          }
+        },
+        {
+          "name": "Upload Resume (extract only)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "/path/to/resume.pdf" },
+                { "key": "user_id", "value": "{{user_id}}", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/resume/upload", "host": ["{{base_url}}"], "path": ["api","resume","upload"] }
+          }
+        },
+        {
+          "name": "List Resumes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/resume/resumes?user_id={{user_id}}&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["api","resume","resumes"],
+              "query": [{ "key": "user_id", "value": "{{user_id}}" }, { "key": "limit", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Get Resume by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/resume/resumes/{{resume_id}}", "host": ["{{base_url}}"], "path": ["api","resume","resumes","{{resume_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Resume",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/resume/resumes/{{resume_id}}", "host": ["{{base_url}}"], "path": ["api","resume","resumes","{{resume_id}}"] }
+          }
+        },
+        {
+          "name": "List Job Descriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/resume/jds?user_id={{user_id}}&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["api","resume","jds"],
+              "query": [{ "key": "user_id", "value": "{{user_id}}" }, { "key": "limit", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Get JD by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/resume/jds/{{analysis_id}}", "host": ["{{base_url}}"], "path": ["api","resume","jds","{{analysis_id}}"] }
+          }
+        },
+        {
+          "name": "List Analysis Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/resume/analysis-results?user_id={{user_id}}&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["api","resume","analysis-results"],
+              "query": [{ "key": "user_id", "value": "{{user_id}}" }, { "key": "limit", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Get Analysis Result by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/resume/analysis-results/{{analysis_id}}", "host": ["{{base_url}}"], "path": ["api","resume","analysis-results","{{analysis_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Analysis Result",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/resume/analysis-results/{{analysis_id}}", "host": ["{{base_url}}"], "path": ["api","resume","analysis-results","{{analysis_id}}"] }
+          }
+        },
+        {
+          "name": "Get Latest Resume",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/resume/latest", "host": ["{{base_url}}"], "path": ["api","resume","latest"] }
+          }
+        },
+        {
+          "name": "Get Latest Analysis",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/analysis/latest", "host": ["{{base_url}}"], "path": ["api","analysis","latest"] }
+          }
+        },
+        {
+          "name": "Get Latest Learning Path",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/learning-path/latest", "host": ["{{base_url}}"], "path": ["api","learning-path","latest"] }
+          }
+        },
+        {
+          "name": "Save Learning Path",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active_plan\": {\n    \"skill\": \"Python\",\n    \"roadmap_steps\": [\"Learn basics\", \"Build projects\"]\n  },\n  \"completed_skills\": [\"Git\", \"SQL\"]\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/learning-path", "host": ["{{base_url}}"], "path": ["api","learning-path"] }
+          }
+        },
+        {
+          "name": "Get Dashboard State",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/dashboard/state", "host": ["{{base_url}}"], "path": ["api","dashboard","state"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Assessment",
+      "item": [
+        {
+          "name": "Assessment Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/assessment/health", "host": ["{{base_url}}"], "path": ["api","assessment","health"] }
+          }
+        },
+        {
+          "name": "Get Learner Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/api/assessment/learner/profile/{{user_id}}", "host": ["{{base_url}}"], "path": ["api","assessment","learner","profile","{{user_id}}"] }
+          }
+        },
+        {
+          "name": "Generate Adaptive Assessment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "document", "type": "file", "src": "/path/to/study_material.pdf", "description": "PDF, DOCX, PPTX, or TXT" },
+                { "key": "learner_id", "value": "{{user_id}}", "type": "text" },
+                { "key": "mode", "value": "adaptive", "type": "text", "description": "adaptive | standard" },
+                { "key": "review_mode", "value": "false", "type": "text" },
+                { "key": "mcq_count", "value": "10", "type": "text" },
+                { "key": "saq_count", "value": "3", "type": "text" },
+                { "key": "essay_count", "value": "1", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/assessment/generate/adaptive", "host": ["{{base_url}}"], "path": ["api","assessment","generate","adaptive"] }
+          }
+        },
+        {
+          "name": "Grade Adaptive Assessment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"learner_id\": \"{{user_id}}\",\n  \"answers\": {\n    \"q1\": \"Option A\",\n    \"q2\": \"Python uses indentation to define blocks\",\n    \"q3\": \"True\"\n  },\n  \"hints_used\": [\"q2\"]\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/assessment/grade/adaptive", "host": ["{{base_url}}"], "path": ["api","assessment","grade","adaptive"] }
+          }
+        },
+        {
+          "name": "Export Assessment PDF",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"results\": {\n    \"performance_analytics\": { \"overall_score\": 82.5 },\n    \"graded_answers\": []\n  },\n  \"learner_id\": \"{{user_id}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/assessment/export/pdf", "host": ["{{base_url}}"], "path": ["api","assessment","export","pdf"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Candidate",
+      "item": [
+        {
+          "name": "Profile",
+          "item": [
+            {
+              "name": "Get Profile",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/profile", "host": ["{{base_url}}"], "path": ["api","candidate","profile"] }
+              }
+            },
+            {
+              "name": "Update Profile",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"John Doe\",\n  \"job_title\": \"Senior Software Engineer\",\n  \"location\": \"New York, USA\",\n  \"bio\": \"Passionate about building scalable systems.\"\n}"
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/profile", "host": ["{{base_url}}"], "path": ["api","candidate","profile"] }
+              }
+            },
+            {
+              "name": "Get Dashboard",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/dashboard", "host": ["{{base_url}}"], "path": ["api","candidate","dashboard"] }
+              }
+            },
+            {
+              "name": "Reward XP",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/candidate/reward?activity=interview_completed&xp=100",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","candidate","reward"],
+                  "query": [{ "key": "activity", "value": "interview_completed" }, { "key": "xp", "value": "100" }]
+                }
+              }
+            },
+            {
+              "name": "Org Info",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/org-info", "host": ["{{base_url}}"], "path": ["api","candidate","org-info"] }
+              }
+            },
+            {
+              "name": "Resume Scores History",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/resume-scores", "host": ["{{base_url}}"], "path": ["api","candidate","resume-scores"] }
+              }
+            },
+            {
+              "name": "Get My Resume (metadata)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/resume", "host": ["{{base_url}}"], "path": ["api","candidate","resume"] }
+              }
+            },
+            {
+              "name": "Copilot Chat (quick)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/candidate/copilot/chat?message=What are my top skill gaps?",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","candidate","copilot","chat"],
+                  "query": [{ "key": "message", "value": "What are my top skill gaps?" }]
+                }
+              }
+            },
+            {
+              "name": "Copilot Insights (full)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/copilot", "host": ["{{base_url}}"], "path": ["api","candidate","copilot"] }
+              }
+            },
+            {
+              "name": "Deployment Readiness",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/deployment-readiness", "host": ["{{base_url}}"], "path": ["api","candidate","deployment-readiness"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Skills",
+          "item": [
+            {
+              "name": "Get Skills",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/skills", "host": ["{{base_url}}"], "path": ["api","candidate","skills"] }
+              }
+            },
+            {
+              "name": "Add Skill",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Python\"\n}"
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/skills", "host": ["{{base_url}}"], "path": ["api","candidate","skills"] }
+              }
+            },
+            {
+              "name": "Replace All Skills",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "[\"Python\", \"FastAPI\", \"MongoDB\", \"React\", \"Docker\"]"
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/skills", "host": ["{{base_url}}"], "path": ["api","candidate","skills"] }
+              }
+            },
+            {
+              "name": "Delete Skill",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/skills/Python", "host": ["{{base_url}}"], "path": ["api","candidate","skills","Python"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resume File Storage",
+          "item": [
+            {
+              "name": "Upload Resume File",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "file", "type": "file", "src": "/path/to/resume.pdf" }
+                  ]
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/resume/upload", "host": ["{{base_url}}"], "path": ["api","candidate","resume","upload"] }
+              }
+            },
+            {
+              "name": "Resume History",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/resume/history", "host": ["{{base_url}}"], "path": ["api","candidate","resume","history"] }
+              }
+            },
+            {
+              "name": "Download Resume",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/resume/{{resume_id}}/download", "host": ["{{base_url}}"], "path": ["api","candidate","resume","{{resume_id}}","download"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Roadmap",
+          "item": [
+            {
+              "name": "Get Roadmap",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/roadmap", "host": ["{{base_url}}"], "path": ["api","candidate","roadmap"] }
+              }
+            },
+            {
+              "name": "Save Roadmap",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Cloud & DevOps Mastery\",\n  \"description\": \"Roadmap to become cloud-ready\",\n  \"steps\": [\n    { \"id\": \"step-1\", \"title\": \"Learn AWS Fundamentals\", \"completed\": false, \"priority\": \"High\" },\n    { \"id\": \"step-2\", \"title\": \"Docker & Kubernetes\", \"completed\": false, \"priority\": \"High\" },\n    { \"id\": \"step-3\", \"title\": \"CI/CD Pipelines\", \"completed\": false, \"priority\": \"Medium\" }\n  ]\n}"
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/roadmap", "host": ["{{base_url}}"], "path": ["api","candidate","roadmap"] }
+              }
+            },
+            {
+              "name": "Update Roadmap Step Progress",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/candidate/roadmap/progress?step_id=step-1&completed=true",
+                  "host": ["{{base_url}}"],
+                  "path": ["api","candidate","roadmap","progress"],
+                  "query": [{ "key": "step_id", "value": "step-1" }, { "key": "completed", "value": "true" }]
+                }
+              }
+            },
+            {
+              "name": "Delete Roadmap",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/roadmap", "host": ["{{base_url}}"], "path": ["api","candidate","roadmap"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Learning",
+          "item": [
+            {
+              "name": "My Assignments",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/learning/assignments", "host": ["{{base_url}}"], "path": ["api","candidate","learning","assignments"] }
+              }
+            },
+            {
+              "name": "Update Assignment Progress",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"progress\": 75\n}"
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/learning/assignments/{{assignment_id}}/progress", "host": ["{{base_url}}"], "path": ["api","candidate","learning","assignments","{{assignment_id}}","progress"] }
+              }
+            },
+            {
+              "name": "My Recommendations",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/learning/recommendations", "host": ["{{base_url}}"], "path": ["api","candidate","learning","recommendations"] }
+              }
+            },
+            {
+              "name": "My Learning Paths",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/learning/paths", "host": ["{{base_url}}"], "path": ["api","candidate","learning","paths"] }
+              }
+            },
+            {
+              "name": "Complete Learning Path Item",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"item_key\": \"python basics\"\n}"
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/learning/paths/{{path_id}}/complete-item", "host": ["{{base_url}}"], "path": ["api","candidate","learning","paths","{{path_id}}","complete-item"] }
+              }
+            },
+            {
+              "name": "My Personal Roadmaps",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/learning/roadmaps", "host": ["{{base_url}}"], "path": ["api","candidate","learning","roadmaps"] }
+              }
+            },
+            {
+              "name": "Create Personal Roadmap",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Backend Engineer Path\",\n  \"goal\": \"Become a senior backend engineer in 6 months\",\n  \"milestones\": [\"Complete Python advanced course\", \"Build 2 REST APIs\"],\n  \"learning_targets\": [\"FastAPI\", \"MongoDB\", \"Redis\"]\n}"
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/learning/roadmaps", "host": ["{{base_url}}"], "path": ["api","candidate","learning","roadmaps"] }
+              }
+            },
+            {
+              "name": "Complete Roadmap Milestone",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"milestone_index\": 0\n}"
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/learning/roadmaps/{{roadmap_id}}/milestones/complete", "host": ["{{base_url}}"], "path": ["api","candidate","learning","roadmaps","{{roadmap_id}}","milestones","complete"] }
+              }
+            },
+            {
+              "name": "Delete Personal Roadmap",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/learning/roadmaps/{{roadmap_id}}", "host": ["{{base_url}}"], "path": ["api","candidate","learning","roadmaps","{{roadmap_id}}"] }
+              }
+            },
+            {
+              "name": "Learning Consistency Metrics",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/learning/consistency", "host": ["{{base_url}}"], "path": ["api","candidate","learning","consistency"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Certificates",
+          "item": [
+            {
+              "name": "Upload Certificate",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "file", "type": "file", "src": "/path/to/certificate.pdf" },
+                    { "key": "title", "value": "AWS Certified Solutions Architect", "type": "text" },
+                    { "key": "issued_by", "value": "Amazon Web Services", "type": "text" },
+                    { "key": "issue_date", "value": "2025-01-15", "type": "text" }
+                  ]
+                },
+                "url": { "raw": "{{base_url}}/api/candidate/certificates", "host": ["{{base_url}}"], "path": ["api","candidate","certificates"] }
+              }
+            },
+            {
+              "name": "List My Certificates",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/certificates", "host": ["{{base_url}}"], "path": ["api","candidate","certificates"] }
+              }
+            },
+            {
+              "name": "Delete Certificate",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/certificates/{{cert_id}}", "host": ["{{base_url}}"], "path": ["api","candidate","certificates","{{cert_id}}"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "JD Benchmarks (Candidate)",
+          "item": [
+            {
+              "name": "List JD Benchmarks",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/jd-benchmarks", "host": ["{{base_url}}"], "path": ["api","candidate","jd-benchmarks"] }
+              }
+            },
+            {
+              "name": "Compare Profile vs JD Benchmark",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": { "raw": "{{base_url}}/api/candidate/jd-benchmarks/{{benchmark_id}}/compare", "host": ["{{base_url}}"], "path": ["api","candidate","jd-benchmarks","{{benchmark_id}}","compare"] }
+              }
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Get My Notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/notifications", "host": ["{{base_url}}"], "path": ["api","notifications"] }
+          }
+        },
+        {
+          "name": "Unread Count",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/notifications/unread-count", "host": ["{{base_url}}"], "path": ["api","notifications","unread-count"] }
+          }
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/notifications/{{notif_id}}/read", "host": ["{{base_url}}"], "path": ["api","notifications","{{notif_id}}","read"] }
+          }
+        },
+        {
+          "name": "Mark All Read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/notifications/read-all/mark", "host": ["{{base_url}}"], "path": ["api","notifications","read-all","mark"] }
+          }
+        },
+        {
+          "name": "Send Notification (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Action Required\",\n  \"message\": \"Please upload your latest resume before the end of this week.\",\n  \"user_ids\": [\"{{user_id}}\"],\n  \"type\": \"admin_message\",\n  \"category\": \"general\",\n  \"priority\": \"high\",\n  \"action_url\": \"/resume/upload\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/notifications", "host": ["{{base_url}}"], "path": ["api","notifications"] }
+          }
+        },
+        {
+          "name": "Delete Notification",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/notifications/{{notif_id}}", "host": ["{{base_url}}"], "path": ["api","notifications","{{notif_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Admin — Users",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?page=1&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["api","admin","users"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "role", "value": "candidate", "disabled": true },
+                { "key": "search", "value": "John", "disabled": true },
+                { "key": "department_id", "value": "{{dept_id}}", "disabled": true },
+                { "key": "is_active", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"johndoe@company.com\",\n  \"password\": \"SecurePass@123\",\n  \"full_name\": \"John Doe\",\n  \"role\": \"candidate\",\n  \"department_id\": null,\n  \"manager_id\": null\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin/users", "host": ["{{base_url}}"], "path": ["api","admin","users"] }
+          }
+        },
+        {
+          "name": "Get User Full Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/profile", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}","profile"] }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"John Updated\",\n  \"role\": \"candidate\",\n  \"department_id\": \"{{dept_id}}\",\n  \"manager_id\": null\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}"] }
+          }
+        },
+        {
+          "name": "Update User Status (Enable/Disable)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/status", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}","status"] }
+          }
+        },
+        {
+          "name": "Reset User Password (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_password\": \"NewSecurePass@123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/reset-password", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}","reset-password"] }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}"] }
+          }
+        },
+        {
+          "name": "Notify User — Upload Resume",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/notify-resume", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}","notify-resume"] }
+          }
+        },
+        {
+          "name": "Get User Resume (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/resume", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}","resume"] }
+          }
+        },
+        {
+          "name": "Download User Resume (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/resume/{{resume_id}}/download", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}","resume","{{resume_id}}","download"] }
+          }
+        },
+        {
+          "name": "Get User Timeline",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users/{{user_id}}/timeline?limit=50",
+              "host": ["{{base_url}}"],
+              "path": ["api","admin","users","{{user_id}}","timeline"],
+              "query": [{ "key": "limit", "value": "50" }]
+            }
+          }
+        },
+        {
+          "name": "Get User Skill Evolution",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/skill-evolution", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}","skill-evolution"] }
+          }
+        },
+        {
+          "name": "Get User Readiness",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/readiness", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}","readiness"] }
+          }
+        },
+        {
+          "name": "Compute User Readiness (force)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/readiness/compute", "host": ["{{base_url}}"], "path": ["api","admin","users","{{user_id}}","readiness","compute"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Admin — Stats & Analytics",
+      "item": [
+        {
+          "name": "Overview Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/stats/overview", "host": ["{{base_url}}"], "path": ["api","admin","stats","overview"] }
+          }
+        },
+        {
+          "name": "Employee Details",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/stats/employees", "host": ["{{base_url}}"], "path": ["api","admin","stats","employees"] }
+          }
+        },
+        {
+          "name": "Activity Timeline",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/admin/stats/activity?days=7",
+              "host": ["{{base_url}}"],
+              "path": ["api","admin","stats","activity"],
+              "query": [{ "key": "days", "value": "7" }]
+            }
+          }
+        },
+        {
+          "name": "Score Trends",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/admin/stats/score-trends?days=30",
+              "host": ["{{base_url}}"],
+              "path": ["api","admin","stats","score-trends"],
+              "query": [{ "key": "days", "value": "30" }]
+            }
+          }
+        },
+        {
+          "name": "Recent Activity Feed",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/admin/stats/recent-activity?limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["api","admin","stats","recent-activity"],
+              "query": [{ "key": "limit", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Monitoring Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/stats/monitoring", "host": ["{{base_url}}"], "path": ["api","admin","stats","monitoring"] }
+          }
+        },
+        {
+          "name": "LLM Usage Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/admin/stats/llm-usage?days=7",
+              "host": ["{{base_url}}"],
+              "path": ["api","admin","stats","llm-usage"],
+              "query": [{ "key": "days", "value": "7" }]
+            }
+          }
+        },
+        {
+          "name": "Exam Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/stats/exams", "host": ["{{base_url}}"], "path": ["api","admin","stats","exams"] }
+          }
+        },
+        {
+          "name": "Readiness Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/stats/readiness-summary", "host": ["{{base_url}}"], "path": ["api","admin","stats","readiness-summary"] }
+          }
+        },
+        {
+          "name": "Org Intelligence",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/stats/org-intelligence", "host": ["{{base_url}}"], "path": ["api","admin","stats","org-intelligence"] }
+          }
+        },
+        {
+          "name": "Bench Intelligence",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/stats/bench-intelligence", "host": ["{{base_url}}"], "path": ["api","admin","stats","bench-intelligence"] }
+          }
+        },
+        {
+          "name": "Enterprise Alerts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/stats/alerts", "host": ["{{base_url}}"], "path": ["api","admin","stats","alerts"] }
+          }
+        },
+        {
+          "name": "Employees Missing Resume",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/resume/missing", "host": ["{{base_url}}"], "path": ["api","admin","resume","missing"] }
+          }
+        },
+        {
+          "name": "Search Employees by Skills",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/admin/skills/search?skills=Python,FastAPI&mode=any&page=1&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["api","admin","skills","search"],
+              "query": [
+                { "key": "skills", "value": "Python,FastAPI" },
+                { "key": "mode", "value": "any", "description": "'all' or 'any'" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "All Skills (Autocomplete)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/skills/all", "host": ["{{base_url}}"], "path": ["api","admin","skills","all"] }
+          }
+        },
+        {
+          "name": "Compute All Readiness",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/readiness/compute-all", "host": ["{{base_url}}"], "path": ["api","admin","readiness","compute-all"] }
+          }
+        },
+        {
+          "name": "Smart Assign (Exam or Task)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target\": \"all\",\n  \"assignment_type\": \"exam\",\n  \"exam_id\": \"{{exam_id}}\",\n  \"notify\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin/smart-assign", "host": ["{{base_url}}"], "path": ["api","admin","smart-assign"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Admin — Exams",
+      "item": [
+        {
+          "name": "Create Exam (with file)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Python Advanced Assessment", "type": "text" },
+                { "key": "topic", "value": "Python Programming", "type": "text" },
+                { "key": "description", "value": "A comprehensive Python skills exam for intermediate and advanced developers.", "type": "text" },
+                { "key": "mcq_count", "value": "5", "type": "text" },
+                { "key": "saq_count", "value": "2", "type": "text" },
+                { "key": "document", "type": "file", "src": "/path/to/study_material.pdf", "description": "Optional study material PDF" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/admin-exams/exams/create", "host": ["{{base_url}}"], "path": ["api","admin-exams","exams","create"] }
+          }
+        },
+        {
+          "name": "Create Exam (raw text)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "React Fundamentals", "type": "text" },
+                { "key": "topic", "value": "React", "type": "text" },
+                { "key": "description", "value": "Test React knowledge including hooks, context, and performance.", "type": "text" },
+                { "key": "difficulty", "value": "intermediate", "type": "text" },
+                { "key": "mcq_count", "value": "5", "type": "text" },
+                { "key": "saq_count", "value": "0", "type": "text" },
+                { "key": "raw_text", "value": "React is a JavaScript library for building user interfaces. Key concepts include components, props, state, hooks (useState, useEffect, useContext), React Router, and Redux.", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/admin-exams/exams", "host": ["{{base_url}}"], "path": ["api","admin-exams","exams"] }
+          }
+        },
+        {
+          "name": "List All Exams",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/exams", "host": ["{{base_url}}"], "path": ["api","admin-exams","exams"] }
+          }
+        },
+        {
+          "name": "Get Exam Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/exams/{{exam_id}}/detail", "host": ["{{base_url}}"], "path": ["api","admin-exams","exams","{{exam_id}}","detail"] }
+          }
+        },
+        {
+          "name": "Assign Exam (all users)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "mode", "value": "all", "type": "text", "description": "all | department | skills | users" },
+                { "key": "deadline", "value": "2026-07-31", "type": "text", "description": "Optional deadline ISO date" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/admin-exams/exams/{{exam_id}}/assign", "host": ["{{base_url}}"], "path": ["api","admin-exams","exams","{{exam_id}}","assign"] }
+          }
+        },
+        {
+          "name": "Assign Exam (specific users)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "mode", "value": "users", "type": "text" },
+                { "key": "user_ids", "value": "{{user_id}}", "type": "text", "description": "Comma-separated user ObjectIds" },
+                { "key": "deadline", "value": "2026-07-31", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/admin-exams/exams/{{exam_id}}/assign", "host": ["{{base_url}}"], "path": ["api","admin-exams","exams","{{exam_id}}","assign"] }
+          }
+        },
+        {
+          "name": "Get All Assigned Exams",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/assigned-exams", "host": ["{{base_url}}"], "path": ["api","admin-exams","assigned-exams"] }
+          }
+        },
+        {
+          "name": "Get Assignment Result",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/assigned-exams/{{assignment_id}}/result", "host": ["{{base_url}}"], "path": ["api","admin-exams","assigned-exams","{{assignment_id}}","result"] }
+          }
+        },
+        {
+          "name": "Get Assignments by Exam",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/assigned-exams/by-exam/{{exam_id}}", "host": ["{{base_url}}"], "path": ["api","admin-exams","assigned-exams","by-exam","{{exam_id}}"] }
+          }
+        },
+        {
+          "name": "Exam Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/exams/analytics", "host": ["{{base_url}}"], "path": ["api","admin-exams","exams","analytics"] }
+          }
+        },
+        {
+          "name": "Delete Exam",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/exams/{{exam_id}}", "host": ["{{base_url}}"], "path": ["api","admin-exams","exams","{{exam_id}}"] }
+          }
+        },
+        {
+          "name": "General Assignment (Bench Task)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"type\": \"task\",\n  \"title\": \"Complete Python Module 3\",\n  \"description\": \"Finish the advanced Python exercises\",\n  \"deadline\": \"2026-07-31T00:00:00Z\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin-exams/assign", "host": ["{{base_url}}"], "path": ["api","admin-exams","assign"] }
+          }
+        },
+        {
+          "name": "List General Assignments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/assignments", "host": ["{{base_url}}"], "path": ["api","admin-exams","assignments"] }
+          }
+        },
+        {
+          "name": "Bench Employees",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/bench-employees", "host": ["{{base_url}}"], "path": ["api","admin-exams","bench-employees"] }
+          }
+        },
+        {
+          "name": "Update Bench Employee Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Active\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin-exams/bench-employees/{{user_id}}/status", "host": ["{{base_url}}"], "path": ["api","admin-exams","bench-employees","{{user_id}}","status"] }
+          }
+        },
+        {
+          "name": "[Candidate] My Exam Assignments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/candidate/company-exam-assignments", "host": ["{{base_url}}"], "path": ["api","admin-exams","candidate","company-exam-assignments"] }
+          }
+        },
+        {
+          "name": "[Candidate] Start Exam",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/candidate/company-exams/{{exam_id}}/start", "host": ["{{base_url}}"], "path": ["api","admin-exams","candidate","company-exams","{{exam_id}}","start"] }
+          }
+        },
+        {
+          "name": "[Candidate] Submit Exam",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {\n    \"<question_id_1>\": \"Option A\",\n    \"<question_id_2>\": \"My answer to the short answer question\"\n  },\n  \"time_taken\": 1200\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin-exams/candidate/company-exams/{{exam_id}}/submit", "host": ["{{base_url}}"], "path": ["api","admin-exams","candidate","company-exams","{{exam_id}}","submit"] }
+          }
+        },
+        {
+          "name": "[Candidate] My General Assignments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/candidate/assignments", "host": ["{{base_url}}"], "path": ["api","admin-exams","candidate","assignments"] }
+          }
+        },
+        {
+          "name": "[Candidate] Complete Assignment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Completed all exercises and submitted the project.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin-exams/candidate/assignments/{{assignment_id}}/complete", "host": ["{{base_url}}"], "path": ["api","admin-exams","candidate","assignments","{{assignment_id}}","complete"] }
+          }
+        },
+        {
+          "name": "[Candidate] My Progress Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-exams/candidate/progress", "host": ["{{base_url}}"], "path": ["api","admin-exams","candidate","progress"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Admin — JD Benchmarks",
+      "item": [
+        {
+          "name": "List JD Benchmarks",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/jd-benchmarks", "host": ["{{base_url}}"], "path": ["api","admin","jd-benchmarks"] }
+          }
+        },
+        {
+          "name": "Create JD Benchmark",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Senior Backend Engineer\",\n  \"description\": \"We are looking for a Senior Backend Engineer with 5+ years experience in Python, FastAPI or Django, PostgreSQL, Redis, Docker, Kubernetes, and AWS. Experience with microservices and REST API design is required.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin/jd-benchmarks", "host": ["{{base_url}}"], "path": ["api","admin","jd-benchmarks"] }
+          }
+        },
+        {
+          "name": "Get Employee Matches for JD Benchmark",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/jd-benchmarks/{{benchmark_id}}/employee-matches", "host": ["{{base_url}}"], "path": ["api","admin","jd-benchmarks","{{benchmark_id}}","employee-matches"] }
+          }
+        },
+        {
+          "name": "Delete JD Benchmark",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/jd-benchmarks/{{benchmark_id}}", "host": ["{{base_url}}"], "path": ["api","admin","jd-benchmarks","{{benchmark_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Admin — Learning",
+      "item": [
+        {
+          "name": "Assign Course",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Python for Data Science\",\n  \"description\": \"Comprehensive Python course covering pandas, numpy, matplotlib.\",\n  \"category\": \"course\",\n  \"deadline\": \"2026-08-31T00:00:00Z\",\n  \"mode\": \"specific\",\n  \"user_ids\": [\"{{user_id}}\"]\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin-learning/assign", "host": ["{{base_url}}"], "path": ["api","admin-learning","assign"] }
+          }
+        },
+        {
+          "name": "All Assignments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/assignments", "host": ["{{base_url}}"], "path": ["api","admin-learning","assignments"] }
+          }
+        },
+        {
+          "name": "User Assignments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/users/{{user_id}}/assignments", "host": ["{{base_url}}"], "path": ["api","admin-learning","users","{{user_id}}","assignments"] }
+          }
+        },
+        {
+          "name": "Org Learning Metrics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/org-metrics", "host": ["{{base_url}}"], "path": ["api","admin-learning","org-metrics"] }
+          }
+        },
+        {
+          "name": "User Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/users/{{user_id}}/recommendations", "host": ["{{base_url}}"], "path": ["api","admin-learning","users","{{user_id}}","recommendations"] }
+          }
+        },
+        {
+          "name": "User Deployment Readiness",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/users/{{user_id}}/deployment-readiness", "host": ["{{base_url}}"], "path": ["api","admin-learning","users","{{user_id}}","deployment-readiness"] }
+          }
+        },
+        {
+          "name": "Batch Deployment Readiness",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/deployment-readiness/batch", "host": ["{{base_url}}"], "path": ["api","admin-learning","deployment-readiness","batch"] }
+          }
+        },
+        {
+          "name": "Create Intervention Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"note\": \"Employee has been stagnant for 2 weeks. Schedule a 1:1 check-in.\",\n  \"action_type\": \"note\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin-learning/interventions", "host": ["{{base_url}}"], "path": ["api","admin-learning","interventions"] }
+          }
+        },
+        {
+          "name": "User Interventions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/users/{{user_id}}/interventions", "host": ["{{base_url}}"], "path": ["api","admin-learning","users","{{user_id}}","interventions"] }
+          }
+        },
+        {
+          "name": "Stagnant Learners",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/stagnant-learners", "host": ["{{base_url}}"], "path": ["api","admin-learning","stagnant-learners"] }
+          }
+        },
+        {
+          "name": "Send Overdue Reminders",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/send-overdue-reminders", "host": ["{{base_url}}"], "path": ["api","admin-learning","send-overdue-reminders"] }
+          }
+        },
+        {
+          "name": "Create Learning Path",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Full Stack Developer Track\",\n  \"description\": \"Complete learning track for full stack development\",\n  \"courses\": [\n    { \"title\": \"HTML & CSS Basics\", \"description\": \"Frontend fundamentals\", \"order\": 1 },\n    { \"title\": \"JavaScript Essentials\", \"description\": \"Core JS concepts\", \"order\": 2 },\n    { \"title\": \"React Framework\", \"description\": \"Modern frontend with React\", \"order\": 3 },\n    { \"title\": \"Node.js & Express\", \"description\": \"Backend development\", \"order\": 4 }\n  ]\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin-learning/learning-paths", "host": ["{{base_url}}"], "path": ["api","admin-learning","learning-paths"] }
+          }
+        },
+        {
+          "name": "List Learning Paths",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/learning-paths", "host": ["{{base_url}}"], "path": ["api","admin-learning","learning-paths"] }
+          }
+        },
+        {
+          "name": "Assign Learning Path to User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_ids\": [\"{{user_id}}\"]\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/admin-learning/learning-paths/{{path_id}}/assign", "host": ["{{base_url}}"], "path": ["api","admin-learning","learning-paths","{{path_id}}","assign"] }
+          }
+        },
+        {
+          "name": "Learning Paths Org Metrics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/learning-paths/org-metrics", "host": ["{{base_url}}"], "path": ["api","admin-learning","learning-paths","org-metrics"] }
+          }
+        },
+        {
+          "name": "User Learning Paths",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/users/{{user_id}}/paths", "host": ["{{base_url}}"], "path": ["api","admin-learning","users","{{user_id}}","paths"] }
+          }
+        },
+        {
+          "name": "User Consistency Metrics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/users/{{user_id}}/consistency", "host": ["{{base_url}}"], "path": ["api","admin-learning","users","{{user_id}}","consistency"] }
+          }
+        },
+        {
+          "name": "Skill Heatmap Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/analytics/skill-heatmap", "host": ["{{base_url}}"], "path": ["api","admin-learning","analytics","skill-heatmap"] }
+          }
+        },
+        {
+          "name": "Readiness Trends Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/analytics/readiness-trends", "host": ["{{base_url}}"], "path": ["api","admin-learning","analytics","readiness-trends"] }
+          }
+        },
+        {
+          "name": "Learning Consistency Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin-learning/analytics/learning-consistency", "host": ["{{base_url}}"], "path": ["api","admin-learning","analytics","learning-consistency"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Admin — Departments",
+      "item": [
+        {
+          "name": "List Departments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/departments?is_active=true",
+              "host": ["{{base_url}}"],
+              "path": ["api","departments"],
+              "query": [{ "key": "is_active", "value": "true" }, { "key": "search", "value": "", "disabled": true }]
+            }
+          }
+        },
+        {
+          "name": "Create Department",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Engineering\",\n  \"description\": \"Product engineering and development team\",\n  \"head_manager_id\": null\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/departments", "host": ["{{base_url}}"], "path": ["api","departments"] }
+          }
+        },
+        {
+          "name": "Get Department by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/departments/{{dept_id}}", "host": ["{{base_url}}"], "path": ["api","departments","{{dept_id}}"] }
+          }
+        },
+        {
+          "name": "Update Department",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Platform Engineering\",\n  \"description\": \"Platform and infrastructure team\",\n  \"head_manager_id\": \"{{user_id}}\",\n  \"is_active\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/departments/{{dept_id}}", "host": ["{{base_url}}"], "path": ["api","departments","{{dept_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Department",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/api/departments/{{dept_id}}", "host": ["{{base_url}}"], "path": ["api","departments","{{dept_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Manager",
+      "item": [
+        {
+          "name": "Manager Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/dashboard", "host": ["{{base_url}}"], "path": ["api","manager","dashboard"] }
+          }
+        },
+        {
+          "name": "Team Readiness",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/team-readiness", "host": ["{{base_url}}"], "path": ["api","manager","team-readiness"] }
+          }
+        },
+        {
+          "name": "Team Skills",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/team-skills", "host": ["{{base_url}}"], "path": ["api","manager","team-skills"] }
+          }
+        },
+        {
+          "name": "Manager Alerts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/alerts", "host": ["{{base_url}}"], "path": ["api","manager","alerts"] }
+          }
+        },
+        {
+          "name": "Employee Insights",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/insights", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","insights"] }
+          }
+        },
+        {
+          "name": "Employee Resume",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/resume", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","resume"] }
+          }
+        },
+        {
+          "name": "Employee Learning",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/learning", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","learning"] }
+          }
+        },
+        {
+          "name": "Org Learning Metrics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/learning/org-metrics", "host": ["{{base_url}}"], "path": ["api","manager","learning","org-metrics"] }
+          }
+        },
+        {
+          "name": "Assign Learning to Employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{manager_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"title\": \"Cloud Fundamentals\",\n  \"description\": \"AWS core services: EC2, S3, RDS, Lambda\",\n  \"category\": \"course\",\n  \"deadline\": \"2026-08-15T00:00:00Z\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/manager/assign-learning", "host": ["{{base_url}}"], "path": ["api","manager","assign-learning"] }
+          }
+        },
+        {
+          "name": "Employee Deployment Readiness",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/deployment-readiness", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","deployment-readiness"] }
+          }
+        },
+        {
+          "name": "Create Intervention",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{manager_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"note\": \"Employee needs coaching on communication skills.\",\n  \"action_type\": \"note\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/manager/interventions", "host": ["{{base_url}}"], "path": ["api","manager","interventions"] }
+          }
+        },
+        {
+          "name": "Intervention Alerts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/intervention-alerts", "host": ["{{base_url}}"], "path": ["api","manager","intervention-alerts"] }
+          }
+        },
+        {
+          "name": "Employee Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/recommendations", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","recommendations"] }
+          }
+        },
+        {
+          "name": "List Learning Paths",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/learning-paths", "host": ["{{base_url}}"], "path": ["api","manager","learning-paths"] }
+          }
+        },
+        {
+          "name": "Assign Learning Path",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{manager_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_ids\": [\"{{user_id}}\"]\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/manager/learning-paths/{{path_id}}/assign", "host": ["{{base_url}}"], "path": ["api","manager","learning-paths","{{path_id}}","assign"] }
+          }
+        },
+        {
+          "name": "Employee Assignments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/assignments", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","assignments"] }
+          }
+        },
+        {
+          "name": "Employee Paths",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/paths", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","paths"] }
+          }
+        },
+        {
+          "name": "Employee Consistency",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/consistency", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","consistency"] }
+          }
+        },
+        {
+          "name": "Employee Certificates",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/certificates", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","certificates"] }
+          }
+        },
+        {
+          "name": "Employee Interviews",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/interviews", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","interviews"] }
+          }
+        },
+        {
+          "name": "Employee Exam Assignments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/employees/{{user_id}}/exam-assignments", "host": ["{{base_url}}"], "path": ["api","manager","employees","{{user_id}}","exam-assignments"] }
+          }
+        },
+        {
+          "name": "All Skills (Manager)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": { "raw": "{{base_url}}/api/manager/skills/all", "host": ["{{base_url}}"], "path": ["api","manager","skills","all"] }
+          }
+        },
+        {
+          "name": "Search by Skills (Manager)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{manager_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/manager/skills/search?skills=Python,React",
+              "host": ["{{base_url}}"],
+              "path": ["api","manager","skills","search"],
+              "query": [{ "key": "skills", "value": "Python,React" }]
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "AI Agent",
+      "item": [
+        {
+          "name": "Agent Health",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/agent/health", "host": ["{{base_url}}"], "path": ["api","agent","health"] }
+          }
+        },
+        {
+          "name": "Chat with Agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"What are my top skill gaps and how can I improve them?\",\n  \"session_id\": null\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/agent/chat", "host": ["{{base_url}}"], "path": ["api","agent","chat"] }
+          }
+        },
+        {
+          "name": "Chat with Agent (continue session)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Can you show me my readiness score?\",\n  \"session_id\": \"{{agent_session_id}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/agent/chat", "host": ["{{base_url}}"], "path": ["api","agent","chat"] }
+          }
+        },
+        {
+          "name": "Chat Stream (SSE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Summarise my interview performance\",\n  \"session_id\": null\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/agent/chat/stream", "host": ["{{base_url}}"], "path": ["api","agent","chat","stream"] }
+          }
+        },
+        {
+          "name": "Confirm Agent Action",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_id\": \"<action-id-from-agent-response>\",\n  \"confirmed\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/agent/confirm-action", "host": ["{{base_url}}"], "path": ["api","agent","confirm-action"] }
+          }
+        },
+        {
+          "name": "Voice Input",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"What are my missing skills for the backend engineer role?\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/agent/voice", "host": ["{{base_url}}"], "path": ["api","agent","voice"] }
+          }
+        },
+        {
+          "name": "List Agent Sessions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/agent/sessions", "host": ["{{base_url}}"], "path": ["api","agent","sessions"] }
+          }
+        },
+        {
+          "name": "Get Agent Session History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/agent/session/{{agent_session_id}}", "host": ["{{base_url}}"], "path": ["api","agent","session","{{agent_session_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Agent Session",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{base_url}}/api/agent/session/{{agent_session_id}}", "host": ["{{base_url}}"], "path": ["api","agent","session","{{agent_session_id}}"] }
+          }
+        },
+        {
+          "name": "Reindex RAG Documents (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rebuild\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/agent/rag/index", "host": ["{{base_url}}"], "path": ["api","agent","rag","index"] }
+          }
+        }
+      ]
+    }
+
+  ]
+}

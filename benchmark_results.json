@@ -1,0 +1,194 @@
+{
+  "learning_plan": [
+    {
+      "sample": 1,
+      "skills": [
+        "Kubernetes",
+        "TensorFlow",
+        "System Design"
+      ],
+      "qwen_ms": 122054,
+      "qwen_pass": false,
+      "qwen_quality": 0.0,
+      "qwen_count": 0,
+      "gemini_ms": 124318,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_count": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 2,
+      "skills": [
+        "AWS Lambda",
+        "Docker",
+        "CI/CD Pipelines"
+      ],
+      "qwen_ms": 122053,
+      "qwen_pass": false,
+      "qwen_quality": 0.0,
+      "qwen_count": 0,
+      "gemini_ms": 125293,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_count": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 3,
+      "skills": [
+        "React.js",
+        "TypeScript",
+        "GraphQL"
+      ],
+      "qwen_ms": 122090,
+      "qwen_pass": false,
+      "qwen_quality": 0.0,
+      "qwen_count": 0,
+      "gemini_ms": 124253,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_count": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 4,
+      "skills": [
+        "Apache Kafka",
+        "Spark",
+        "Data Pipelines"
+      ],
+      "qwen_ms": 122059,
+      "qwen_pass": false,
+      "qwen_quality": 0.0,
+      "qwen_count": 0,
+      "gemini_ms": 124462,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_count": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 5,
+      "skills": [
+        "Machine Learning",
+        "Python",
+        "SQL"
+      ],
+      "qwen_ms": 122039,
+      "qwen_pass": false,
+      "qwen_quality": 0.0,
+      "qwen_count": 0,
+      "gemini_ms": 124625,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_count": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    }
+  ],
+  "skill_extraction": [
+    {
+      "sample": 1,
+      "role": "Senior Backend",
+      "qwen_ms": 122049,
+      "qwen_pass": true,
+      "qwen_quality": 0.5,
+      "qwen_req": 0,
+      "gemini_ms": 124497,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_req": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 2,
+      "role": "ML Engineer",
+      "qwen_ms": 122073,
+      "qwen_pass": true,
+      "qwen_quality": 0.5,
+      "qwen_req": 0,
+      "gemini_ms": 124317,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_req": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 3,
+      "role": "Frontend Dev",
+      "qwen_ms": 122051,
+      "qwen_pass": true,
+      "qwen_quality": 0.5,
+      "qwen_req": 0,
+      "gemini_ms": 124423,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_req": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 4,
+      "role": "Data Engineer",
+      "qwen_ms": 122048,
+      "qwen_pass": true,
+      "qwen_quality": 0.5,
+      "qwen_req": 0,
+      "gemini_ms": 124523,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_req": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 5,
+      "role": "DevOps",
+      "qwen_ms": 122087,
+      "qwen_pass": true,
+      "qwen_quality": 0.5,
+      "qwen_req": 0,
+      "gemini_ms": 91498,
+      "gemini_pass": true,
+      "gemini_quality": 0.938,
+      "gemini_req": 7,
+      "gemini_error": null
+    }
+  ],
+  "question_gen": [
+    {
+      "sample": 1,
+      "qwen_ms": 122050,
+      "qwen_pass": false,
+      "qwen_quality": 0.0,
+      "qwen_count": 0,
+      "gemini_ms": 124503,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_count": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 2,
+      "qwen_ms": 122094,
+      "qwen_pass": false,
+      "qwen_quality": 0.0,
+      "qwen_count": 0,
+      "gemini_ms": 124328,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_count": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    },
+    {
+      "sample": 3,
+      "qwen_ms": 187502,
+      "qwen_pass": false,
+      "qwen_quality": 0.0,
+      "qwen_count": 0,
+      "gemini_ms": 124319,
+      "gemini_pass": false,
+      "gemini_quality": 0.0,
+      "gemini_count": 0,
+      "gemini_error": "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-1.5-flash is no"
+    }
+  ]
+}

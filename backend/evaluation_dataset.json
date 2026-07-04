@@ -1,0 +1,125 @@
+{
+  "description": "Ground-truth evaluation pairs for CareerAI skill matching accuracy. Each pair has resume skills, role expected skills, and the skills that SHOULD match.",
+  "evaluation_pairs": [
+    {
+      "id": 1,
+      "role": "Backend Developer",
+      "resume_skills": ["Python", "Django", "PostgreSQL", "REST APIs", "Git", "Docker", "Linux", "Redis", "Celery"],
+      "jd_skills": ["Python", "FastAPI", "PostgreSQL", "Docker", "Redis", "REST API", "Git", "CI/CD", "Kubernetes", "MongoDB"],
+      "true_matched_skills": ["Python", "PostgreSQL", "Docker", "Redis", "REST API", "Git"],
+      "true_missing_skills": ["FastAPI", "CI/CD", "Kubernetes", "MongoDB"]
+    },
+    {
+      "id": 2,
+      "role": "Frontend Developer",
+      "resume_skills": ["JavaScript", "React", "TypeScript", "HTML", "CSS", "Tailwind CSS", "Redux", "Webpack", "Git"],
+      "jd_skills": ["React", "TypeScript", "Next.js", "Tailwind CSS", "JavaScript", "Git", "Jest", "GraphQL", "Figma"],
+      "true_matched_skills": ["React", "TypeScript", "Tailwind CSS", "JavaScript", "Git"],
+      "true_missing_skills": ["Next.js", "Jest", "GraphQL", "Figma"]
+    },
+    {
+      "id": 3,
+      "role": "Data Scientist",
+      "resume_skills": ["Python", "Pandas", "NumPy", "Scikit-learn", "TensorFlow", "SQL", "Matplotlib", "Jupyter", "Statistics"],
+      "jd_skills": ["Python", "Pandas", "Scikit-learn", "TensorFlow", "PyTorch", "SQL", "MLflow", "Spark", "Statistics", "Deep Learning"],
+      "true_matched_skills": ["Python", "Pandas", "Scikit-learn", "TensorFlow", "SQL", "Statistics"],
+      "true_missing_skills": ["PyTorch", "MLflow", "Spark", "Deep Learning"]
+    },
+    {
+      "id": 4,
+      "role": "DevOps Engineer",
+      "resume_skills": ["Docker", "Kubernetes", "AWS", "Terraform", "Jenkins", "Linux", "Bash", "Git", "Ansible", "Python"],
+      "jd_skills": ["Docker", "Kubernetes", "AWS", "Terraform", "CI/CD", "Linux", "Python", "Prometheus", "Grafana", "Helm"],
+      "true_matched_skills": ["Docker", "Kubernetes", "AWS", "Terraform", "Linux", "Python"],
+      "true_missing_skills": ["Prometheus", "Grafana", "Helm"]
+    },
+    {
+      "id": 5,
+      "role": "ML Engineer",
+      "resume_skills": ["Python", "PyTorch", "TensorFlow", "Docker", "FastAPI", "SQL", "Pandas", "Git", "AWS SageMaker"],
+      "jd_skills": ["Python", "PyTorch", "TensorFlow", "Docker", "Kubernetes", "MLflow", "FastAPI", "AWS", "Model Deployment", "CI/CD"],
+      "true_matched_skills": ["Python", "PyTorch", "TensorFlow", "Docker", "FastAPI"],
+      "true_missing_skills": ["Kubernetes", "MLflow", "Model Deployment", "CI/CD"]
+    },
+    {
+      "id": 6,
+      "role": "Full Stack Developer",
+      "resume_skills": ["React", "Node.js", "Express", "MongoDB", "JavaScript", "TypeScript", "Git", "Docker", "REST APIs"],
+      "jd_skills": ["React", "Node.js", "TypeScript", "MongoDB", "PostgreSQL", "Docker", "Git", "GraphQL", "AWS", "Jest"],
+      "true_matched_skills": ["React", "Node.js", "TypeScript", "MongoDB", "Docker", "Git"],
+      "true_missing_skills": ["PostgreSQL", "GraphQL", "AWS", "Jest"]
+    },
+    {
+      "id": 7,
+      "role": "QA Engineer",
+      "resume_skills": ["Selenium", "Python", "JIRA", "Manual Testing", "Test Planning", "Postman", "SQL", "Git"],
+      "jd_skills": ["Selenium", "Cypress", "Python", "JIRA", "Postman", "API Testing", "CI/CD", "Test Automation", "SQL", "Git"],
+      "true_matched_skills": ["Selenium", "Python", "JIRA", "Postman", "SQL", "Git"],
+      "true_missing_skills": ["Cypress", "API Testing", "CI/CD", "Test Automation"]
+    },
+    {
+      "id": 8,
+      "role": "Android Developer",
+      "resume_skills": ["Kotlin", "Java", "Android SDK", "Retrofit", "Room", "MVVM", "Git", "Firebase", "XML Layouts"],
+      "jd_skills": ["Kotlin", "Jetpack Compose", "Retrofit", "Room", "MVVM", "Git", "Firebase", "Hilt", "Coroutines", "CI/CD"],
+      "true_matched_skills": ["Kotlin", "Retrofit", "Room", "MVVM", "Git", "Firebase"],
+      "true_missing_skills": ["Jetpack Compose", "Hilt", "Coroutines", "CI/CD"]
+    },
+    {
+      "id": 9,
+      "role": "Data Engineer",
+      "resume_skills": ["Python", "SQL", "Spark", "Airflow", "AWS", "Kafka", "PostgreSQL", "ETL", "Git"],
+      "jd_skills": ["Python", "Spark", "Kafka", "Airflow", "AWS", "dbt", "Snowflake", "SQL", "Docker", "Terraform"],
+      "true_matched_skills": ["Python", "Spark", "Kafka", "Airflow", "AWS", "SQL"],
+      "true_missing_skills": ["dbt", "Snowflake", "Docker", "Terraform"]
+    },
+    {
+      "id": 10,
+      "role": "UI/UX Designer",
+      "resume_skills": ["Figma", "Adobe XD", "Wireframing", "Prototyping", "User Research", "HTML", "CSS"],
+      "jd_skills": ["Figma", "Prototyping", "Design Systems", "User Research", "Accessibility", "Responsive Design", "Usability Testing"],
+      "true_matched_skills": ["Figma", "Prototyping", "User Research"],
+      "true_missing_skills": ["Design Systems", "Accessibility", "Responsive Design", "Usability Testing"]
+    },
+    {
+      "id": 11,
+      "role": "Salesforce Developer",
+      "resume_skills": ["Apex", "Visualforce", "Lightning Web Components", "SOQL", "Salesforce Admin", "Triggers", "REST API"],
+      "jd_skills": ["Apex", "Lightning Web Components", "SOQL", "Flows", "Integration", "REST API", "SFDX", "Git", "Test Classes"],
+      "true_matched_skills": ["Apex", "Lightning Web Components", "SOQL", "REST API"],
+      "true_missing_skills": ["Flows", "SFDX", "Git", "Test Classes"]
+    },
+    {
+      "id": 12,
+      "role": "Anaplan Developer",
+      "resume_skills": ["Anaplan", "Model Building", "Data Integration", "Excel", "SQL", "Business Analysis"],
+      "jd_skills": ["Anaplan", "Model Building", "Data Hub", "Dashboards", "ALM", "Excel", "Business Analysis", "Financial Planning"],
+      "true_matched_skills": ["Anaplan", "Model Building", "Excel", "Business Analysis"],
+      "true_missing_skills": ["Data Hub", "Dashboards", "ALM", "Financial Planning"]
+    },
+    {
+      "id": 13,
+      "role": "Backend Developer - No Match",
+      "resume_skills": ["Figma", "Adobe Illustrator", "Photography", "Canva"],
+      "jd_skills": ["Python", "FastAPI", "PostgreSQL", "Docker", "Kubernetes"],
+      "true_matched_skills": [],
+      "true_missing_skills": ["Python", "FastAPI", "PostgreSQL", "Docker", "Kubernetes"]
+    },
+    {
+      "id": 14,
+      "role": "Backend Developer - Partial Synonym",
+      "resume_skills": ["Python 3", "Flask", "MySQL", "RESTful APIs", "Docker Compose", "GitHub"],
+      "jd_skills": ["Python", "FastAPI", "PostgreSQL", "REST API", "Docker", "Git", "CI/CD"],
+      "true_matched_skills": ["Python", "REST API", "Docker", "Git"],
+      "true_missing_skills": ["FastAPI", "PostgreSQL", "CI/CD"]
+    },
+    {
+      "id": 15,
+      "role": "AI Engineer",
+      "resume_skills": ["Python", "LangChain", "OpenAI API", "RAG", "Vector Databases", "FastAPI", "Docker", "Hugging Face"],
+      "jd_skills": ["Python", "LangChain", "RAG", "Vector Databases", "LLM Fine-tuning", "FastAPI", "Docker", "Kubernetes", "MLOps", "Prompt Engineering"],
+      "true_matched_skills": ["Python", "LangChain", "RAG", "Vector Databases", "FastAPI", "Docker"],
+      "true_missing_skills": ["LLM Fine-tuning", "Kubernetes", "MLOps", "Prompt Engineering"]
+    }
+  ]
+}

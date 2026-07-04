@@ -1,0 +1,9 @@
+Artificial Intelligence (AI) is intelligence demonstrated by machines, in contrast to the natural intelligence displayed by humans and animals. Leading AI textbooks define the field as the study of "intelligent agents": any device that perceives its environment and takes actions that maximize its chance of successfully achieving its goals.
+
+Key concepts in AI include:
+1. Machine Learning: The study of computer algorithms that improve automatically through experience.
+2. Deep Learning: A subset of machine learning based on artificial neural networks.
+3. Natural Language Processing: The interaction between computers and human language.
+4. Computer Vision: How computers can gain high-level understanding from digital images or videos.
+
+AI has many applications today, from web search engines and recommendation systems to autonomous vehicles and medical diagnosis.

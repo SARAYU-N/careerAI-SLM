@@ -1,0 +1,429 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+@import './styles/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Remove browser defaults that conflict ── */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+textarea,
+select {
+  font-family: var(--font-body);
+}
+
+/* ── Global layout ── */
+#root {
+  min-height: 100vh;
+}
+
+button {
+  transition: all 0.2s ease;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in  { animation: fadeIn  0.4s ease forwards; }
+.slide-up { animation: slideUp 0.4s ease forwards; }
+
+/* Legacy layout classes — keep for any components that still use them */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg-base);
+}
+
+.app-sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  position: fixed;
+  top: 0; left: 0;
+  height: 100vh;
+  z-index: 50;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  transition: background 0.3s ease;
+}
+
+.app-main {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-topbar {
+  height: var(--topbar-h);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  gap: 14px;
+}
+
+.app-content {
+  flex: 1;
+  padding: 28px;
+  overflow-y: auto;
+}
+
+/* Sidebar nav item */
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-decoration: none;
+  position: relative;
+  border-left: 2px solid transparent;
+  font-family: var(--font-body);
+}
+.sidebar-item:hover {
+  background: var(--bg-surface-2);
+}
+.sidebar-item.active {
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 500;
+  border-left: 2px solid var(--accent);
+}
+.sidebar-item .sidebar-badge {
+  margin-left: auto;
+  background: var(--accent);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+}
+
+/* ════════════════════════════════════════════════
+   DARK MODE — Global Tailwind Overrides
+   Fixes hardcoded Tailwind classes that ignore
+   the CSS variable system.
+   ════════════════════════════════════════════════ */
+
+/* ── Backgrounds ── */
+[data-theme="dark"] .bg-white        { background-color: var(--bg-surface) !important; }
+[data-theme="dark"] .bg-gray-50,
+[data-theme="dark"] .bg-slate-50,
+[data-theme="dark"] .bg-zinc-50      { background-color: var(--bg-base) !important; }
+[data-theme="dark"] .bg-gray-100,
+[data-theme="dark"] .bg-slate-100,
+[data-theme="dark"] .bg-zinc-100     { background-color: var(--bg-surface-2) !important; }
+[data-theme="dark"] .bg-gray-200,
+[data-theme="dark"] .bg-slate-200,
+[data-theme="dark"] .bg-zinc-200     { background-color: var(--bg-surface-3) !important; }
+
+/* ── Text ── */
+[data-theme="dark"] .text-gray-900,
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-zinc-900,
+[data-theme="dark"] .text-black      { color: var(--text-primary) !important; }
+[data-theme="dark"] .text-gray-800,
+[data-theme="dark"] .text-slate-800,
+[data-theme="dark"] .text-zinc-800   { color: #D8D8DD !important; }
+[data-theme="dark"] .text-gray-700,
+[data-theme="dark"] .text-slate-700,
+[data-theme="dark"] .text-zinc-700   { color: #C4C4CC !important; }
+[data-theme="dark"] .text-gray-600,
+[data-theme="dark"] .text-slate-600,
+[data-theme="dark"] .text-zinc-600   { color: var(--text-secondary) !important; }
+[data-theme="dark"] .text-gray-500,
+[data-theme="dark"] .text-slate-500,
+[data-theme="dark"] .text-zinc-500   { color: var(--text-muted) !important; }
+[data-theme="dark"] .text-gray-400,
+[data-theme="dark"] .text-slate-400,
+[data-theme="dark"] .text-zinc-400   { color: var(--text-muted) !important; }
+
+/* ── Borders ── */
+[data-theme="dark"] .border-gray-100,
+[data-theme="dark"] .border-slate-100,
+[data-theme="dark"] .border-zinc-100 { border-color: rgba(255,255,255,0.06) !important; }
+[data-theme="dark"] .border-gray-200,
+[data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-zinc-200 { border-color: rgba(255,255,255,0.10) !important; }
+[data-theme="dark"] .border-gray-300,
+[data-theme="dark"] .border-slate-300,
+[data-theme="dark"] .border-zinc-300 { border-color: rgba(255,255,255,0.14) !important; }
+
+/* ── Divide ── */
+[data-theme="dark"] .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255,255,255,0.06) !important;
+}
+
+/* ── Ring ── */
+[data-theme="dark"] .ring-gray-200,
+[data-theme="dark"] .ring-slate-200  { --tw-ring-color: rgba(255,255,255,0.10) !important; }
+[data-theme="dark"] .ring-black\/5   { --tw-ring-color: rgba(255,255,255,0.05) !important; }
+
+/* ── Hover states ── */
+[data-theme="dark"] .hover\:bg-gray-50:hover,
+[data-theme="dark"] .hover\:bg-slate-50:hover   { background-color: #27272A !important; }
+[data-theme="dark"] .hover\:bg-gray-100:hover,
+[data-theme="dark"] .hover\:bg-slate-100:hover  { background-color: #3F3F46 !important; }
+
+/* ── Placeholders ── */
+[data-theme="dark"] .placeholder\:text-gray-400::placeholder,
+[data-theme="dark"] .placeholder\:text-slate-400::placeholder { color: #52525B !important; }
+
+/* ── Form elements ── */
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  background-color: var(--bg-surface-2) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-md) !important;
+}
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--text-muted) !important;
+}
+[data-theme="dark"] input:focus,
+[data-theme="dark"] textarea:focus,
+[data-theme="dark"] select:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(91,155,246,0.15) !important;
+}
+
+/* ── Table headers (th) with light backgrounds ── */
+[data-theme="dark"] th,
+[data-theme="dark"] thead tr {
+  background-color: var(--bg-surface-2) !important;
+  background: var(--bg-surface-2) !important;
+  color: var(--text-secondary) !important;
+  border-color: var(--border) !important;
+}
+
+/* ── Buttons using --text-primary as background (dark CTA buttons) ── */
+[data-theme="dark"] button[style*="var(--text-primary"],
+[data-theme="dark"] .pf-btn-primary[style*="var(--text-primary"] {
+  background: var(--accent) !important;
+  color: #fff !important;
+}
+
+/* ── Buttons with white/light backgrounds ── */
+[data-theme="dark"] button[style*="rgb(255, 255, 255)"],
+[data-theme="dark"] button[style*="rgb(248,"],
+[data-theme="dark"] button[style*="rgb(243,"],
+[data-theme="dark"] button[style*="rgb(244,"],
+[data-theme="dark"] button[style*="rgb(241,"],
+[data-theme="dark"] button[style*="rgb(249,"],
+[data-theme="dark"] button[style*="rgb(250,"] {
+  background-color: var(--bg-surface-2) !important;
+  background: var(--bg-surface-2) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-md) !important;
+}
+
+/* ── Shadows ── */
+[data-theme="dark"] .shadow-sm  { box-shadow: 0 1px 3px rgba(0,0,0,0.4) !important; }
+[data-theme="dark"] .shadow-md  { box-shadow: 0 2px 8px rgba(0,0,0,0.5) !important; }
+[data-theme="dark"] .shadow-lg  { box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important; }
+[data-theme="dark"] .shadow-xl  { box-shadow: 0 8px 20px rgba(0,0,0,0.5) !important; }
+
+/* ── Loading overlay ── */
+[data-theme="dark"] .pf-loading-overlay {
+  background: rgba(9,9,11,0.8) !important;
+}
+
+/* ── Tailwind semantic backgrounds — translucent tints ── */
+[data-theme="dark"] .bg-blue-50,
+[data-theme="dark"] .bg-blue-100   { background-color: var(--accent-light) !important; }
+[data-theme="dark"] .bg-green-50,
+[data-theme="dark"] .bg-green-100,
+[data-theme="dark"] .bg-emerald-50 { background-color: var(--green-light) !important; }
+[data-theme="dark"] .bg-red-50,
+[data-theme="dark"] .bg-red-100    { background-color: var(--red-light) !important; }
+[data-theme="dark"] .bg-yellow-50,
+[data-theme="dark"] .bg-amber-50,
+[data-theme="dark"] .bg-yellow-100,
+[data-theme="dark"] .bg-amber-100  { background-color: var(--amber-light) !important; }
+[data-theme="dark"] .bg-purple-50,
+[data-theme="dark"] .bg-violet-50,
+[data-theme="dark"] .bg-purple-100,
+[data-theme="dark"] .bg-violet-100 { background-color: var(--purple-light) !important; }
+
+/* ── Tailwind focus ring ── */
+[data-theme="dark"] .focus\:ring-blue-500:focus { --tw-ring-color: rgba(59,130,246,0.4) !important; }
+
+/* ── Table stripes ── */
+[data-theme="dark"] .even\:bg-gray-50:nth-child(even),
+[data-theme="dark"] .even\:bg-slate-50:nth-child(even) { background-color: #1f1f23 !important; }
+
+/* ── Modal / dialog backdrops ── */
+[data-theme="dark"] .bg-black\/50 { background-color: rgba(0,0,0,0.7) !important; }
+
+/* ══════════════════════════════════════════════
+   DARK MODE — Inline style overrides
+   Chrome normalizes hex to rgb() in the DOM,
+   so we match both formats.
+   ══════════════════════════════════════════════ */
+
+/* ── White/near-white backgrounds → layered dark surfaces ── */
+[data-theme="dark"] [style*="background"][style*="rgb(255, 255, 255)"],
+[data-theme="dark"] [style*="background"][style*="rgb(255,255,255)"],
+[data-theme="dark"] [style*="background: white"],
+[data-theme="dark"] [style*="background-color: white"] {
+  background-color: var(--bg-surface) !important;
+  background: var(--bg-surface) !important;
+}
+
+[data-theme="dark"] [style*="background"][style*="rgb(250, 250, 250)"],
+[data-theme="dark"] [style*="background"][style*="rgb(249, 250, 251)"] {
+  background-color: var(--bg-base) !important;
+  background: var(--bg-base) !important;
+}
+
+[data-theme="dark"] [style*="background"][style*="rgb(248, 250, 252)"],
+[data-theme="dark"] [style*="background"][style*="rgb(248, 249, 251)"],
+[data-theme="dark"] [style*="background"][style*="rgb(247, 248, 249)"],
+[data-theme="dark"] [style*="background"][style*="rgb(244, 244, 245)"],
+[data-theme="dark"] [style*="background"][style*="rgb(243, 244, 246)"],
+[data-theme="dark"] [style*="background"][style*="rgb(241, 245, 249)"],
+[data-theme="dark"] [style*="background"][style*="rgb(245, 245, 245)"],
+[data-theme="dark"] [style*="background"][style*="rgb(246, 246, 246)"],
+[data-theme="dark"] [style*="background"][style*="rgb(247, 247, 247)"],
+[data-theme="dark"] [style*="background"][style*="rgb(248, 248, 248)"] {
+  background-color: var(--bg-surface-2) !important;
+  background: var(--bg-surface-2) !important;
+}
+
+[data-theme="dark"] [style*="background"][style*="rgb(226, 232, 240)"],
+[data-theme="dark"] [style*="background"][style*="rgb(228, 228, 231)"],
+[data-theme="dark"] [style*="background"][style*="rgb(229, 231, 235)"] {
+  background-color: var(--bg-surface-3) !important;
+  background: var(--bg-surface-3) !important;
+}
+
+/* Semantic — translucent tinted backgrounds */
+[data-theme="dark"] [style*="background"][style*="rgb(239, 246, 255)"],
+[data-theme="dark"] [style*="background"][style*="rgb(240, 249, 255)"],
+[data-theme="dark"] [style*="background"][style*="rgb(219, 234, 254)"],
+[data-theme="dark"] [style*="background"][style*="rgb(224, 242, 254)"] {
+  background-color: var(--accent-light) !important;
+  background: var(--accent-light) !important;
+}
+[data-theme="dark"] [style*="background"][style*="rgb(240, 253, 244)"],
+[data-theme="dark"] [style*="background"][style*="rgb(236, 253, 245)"],
+[data-theme="dark"] [style*="background"][style*="rgb(220, 252, 231)"],
+[data-theme="dark"] [style*="background"][style*="rgb(209, 250, 229)"] {
+  background-color: var(--green-light) !important;
+  background: var(--green-light) !important;
+}
+[data-theme="dark"] [style*="background"][style*="rgb(254, 242, 242)"],
+[data-theme="dark"] [style*="background"][style*="rgb(254, 226, 226)"] {
+  background-color: var(--red-light) !important;
+  background: var(--red-light) !important;
+}
+[data-theme="dark"] [style*="background"][style*="rgb(255, 251, 235)"],
+[data-theme="dark"] [style*="background"][style*="rgb(254, 252, 232)"],
+[data-theme="dark"] [style*="background"][style*="rgb(254, 243, 199)"],
+[data-theme="dark"] [style*="background"][style*="rgb(254, 249, 195)"] {
+  background-color: var(--amber-light) !important;
+  background: var(--amber-light) !important;
+}
+[data-theme="dark"] [style*="background"][style*="rgb(245, 243, 255)"],
+[data-theme="dark"] [style*="background"][style*="rgb(250, 245, 255)"],
+[data-theme="dark"] [style*="background"][style*="rgb(237, 233, 254)"] {
+  background-color: var(--purple-light) !important;
+  background: var(--purple-light) !important;
+}
+
+/* ── Dark text → light text ── */
+[data-theme="dark"] [style*="color: rgb(9, 9, 11)"],
+[data-theme="dark"] [style*="color: rgb(24, 24, 27)"],
+[data-theme="dark"] [style*="color: rgb(15, 23, 42)"],
+[data-theme="dark"] [style*="color: rgb(30, 41, 59)"],
+[data-theme="dark"] [style*="color: rgb(0, 0, 0)"] {
+  color: var(--text-primary) !important;
+}
+[data-theme="dark"] [style*="color: rgb(39, 39, 42)"],
+[data-theme="dark"] [style*="color: rgb(51, 65, 85)"],
+[data-theme="dark"] [style*="color: rgb(55, 65, 81)"],
+[data-theme="dark"] [style*="color: rgb(63, 63, 70)"] {
+  color: #C4C4CC !important;
+}
+[data-theme="dark"] [style*="color: rgb(71, 85, 105)"],
+[data-theme="dark"] [style*="color: rgb(82, 82, 91)"],
+[data-theme="dark"] [style*="color: rgb(75, 85, 99)"],
+[data-theme="dark"] [style*="color: rgb(107, 114, 128)"],
+[data-theme="dark"] [style*="color: rgb(100, 116, 139)"] {
+  color: var(--text-secondary) !important;
+}
+[data-theme="dark"] [style*="color: rgb(148, 163, 184)"],
+[data-theme="dark"] [style*="color: rgb(156, 163, 175)"],
+[data-theme="dark"] [style*="color: rgb(161, 161, 170)"],
+[data-theme="dark"] [style*="color: rgb(113, 113, 122)"],
+[data-theme="dark"] [style*="color: rgb(203, 213, 225)"] {
+  color: var(--text-muted) !important;
+}
+
+/* ── Borders (inline) ── */
+[data-theme="dark"] [style*="border-bottom: 1px solid rgb(241"],
+[data-theme="dark"] [style*="border-bottom: 1px solid rgb(226"],
+[data-theme="dark"] [style*="border-bottom: 1px solid rgb(228"],
+[data-theme="dark"] [style*="border: 1px solid rgb(226"],
+[data-theme="dark"] [style*="border: 1px solid rgb(228"],
+[data-theme="dark"] [style*="border: 1px solid rgb(241"],
+[data-theme="dark"] [style*="border: 1px solid rgb(229"],
+[data-theme="dark"] [style*="border-color: rgb(226"],
+[data-theme="dark"] [style*="border-color: rgb(228"],
+[data-theme="dark"] [style*="border: 1px solid rgba(0, 0, 0"] {
+  border-color: var(--border) !important;
+}
+
+/* ── Loading overlay ── */
+[data-theme="dark"] .pf-loading-overlay {
+  background: rgba(15,15,18,0.85) !important;
+}
+
+/* ── Opt-out: elements that must stay white in dark mode ── */
+.dm-keep-white,
+[data-theme="dark"] .dm-keep-white {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .app-sidebar { width: 60px; }
+  .app-sidebar .sidebar-text,
+  .app-sidebar .sidebar-section-label,
+  .app-sidebar .sidebar-wordmark,
+  .app-sidebar .sidebar-user-name { display: none; }
+  .app-main { margin-left: 60px; }
+  .sidebar-item { justify-content: center; padding: 10px; }
+  .sidebar-item .sidebar-badge {
+    position: absolute; top: 4px; right: 4px; padding: 1px 4px;
+  }
+}
