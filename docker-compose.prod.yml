@@ -7,6 +7,13 @@ version: '3.8'
 #
 # Resource limits below are starting points for ~60 concurrent users on a
 # single host — tune via the env vars once you've observed real usage.
+#
+# IMPORTANT: API_CPU_LIMIT must be >= UVICORN_WORKERS. Each worker imports a
+# heavy ML stack (torch, sentence-transformers, spacy, pandas) at startup; if
+# all workers start concurrently under too few CPUs, they starve badly enough
+# that uvicorn's supervisor considers them dead and kills+respawns them in a
+# crash loop that never stabilizes (reproduced: UVICORN_WORKERS=4 with
+# API_CPU_LIMIT=2 crash-loops indefinitely; API_CPU_LIMIT=4 starts cleanly).
 services:
   api:
     build:
@@ -22,7 +29,7 @@ services:
       - uploads_data:/app/uploads
     restart: unless-stopped
     mem_limit: ${API_MEM_LIMIT:-4g}
-    cpus: ${API_CPU_LIMIT:-2}
+    cpus: ${API_CPU_LIMIT:-4}
     depends_on:
       - mongo
       - redis

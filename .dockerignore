@@ -1,0 +1,30 @@
+# Secrets — never bake these into an image layer
+backend/.env
+**/.env
+!**/.env.example
+
+# VCS / editor
+.git
+.gitignore
+.vscode
+.idea
+
+# Python
+**/__pycache__/
+**/*.pyc
+backend/venv/
+backend/.venv/
+
+# Runtime data that belongs in a volume, not the image
+backend/uploads/
+backend/assessment_analytics.db
+uploads/
+
+# Frontend — irrelevant to the backend image, and node_modules is huge/platform-specific
+frontend/node_modules/
+frontend/dist/
+
+# Docs / misc
+*.md
+docs/
+reports/

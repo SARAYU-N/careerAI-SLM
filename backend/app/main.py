@@ -27,6 +27,12 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Ollama liveness is checked in the background on a timer rather than per-request —
+# a live LLM ping on every /health call serializes badly under concurrent health-check
+# traffic (observed 30s+ health check latency under 60 concurrent requests in testing).
+_ollama_status: dict = {"status": "unknown", "error": None}
+_OLLAMA_HEALTH_CHECK_INTERVAL = float(os.getenv("OLLAMA_HEALTH_CHECK_INTERVAL", "30"))
+
 # Create FastAPI app
 app = FastAPI(
     title="AI Career Platform",
@@ -130,17 +136,45 @@ async def startup_event():
         else:
             logger.warning(warn_msg)
 
-    # Warm up Ollama so the first interview request doesn't cold-load the model.
-    # Fires a single 1-token ping — loads the model weights into memory on startup.
+    # Warm up Ollama so the first interview request doesn't cold-load the model,
+    # then keep checking it in the background on a timer (see _ollama_health_loop) —
+    # /health reads the cached result instead of pinging Ollama live per request.
     try:
         from app.services.ollama_service import health_check as ollama_health_check
         result = await asyncio.wait_for(ollama_health_check(), timeout=30.0)
         if result.get("status") == "ok":
+            _ollama_status["status"] = "ok"
+            _ollama_status["error"] = None
             logger.info(f"[OLLAMA]  Model warmed up: {result.get('model')} — response: {result.get('response', '').strip()}")
         else:
+            _ollama_status["status"] = "error"
+            _ollama_status["error"] = result.get("error")
             logger.warning(f"[OLLAMA]  Warmup ping returned error: {result.get('error')} — first interview may be slow.")
     except Exception as exc:
+        _ollama_status["status"] = "error"
+        _ollama_status["error"] = str(exc)
         logger.warning(f"[OLLAMA]  Warmup failed ({exc}) — Ollama may not be running. Interview module will be degraded.")
+
+    asyncio.create_task(_ollama_health_loop())
+
+
+async def _ollama_health_loop():
+    """Background loop: refresh the cached Ollama status every N seconds instead
+    of pinging Ollama live on every /health request."""
+    from app.services.ollama_service import health_check as ollama_health_check
+    while True:
+        try:
+            result = await asyncio.wait_for(ollama_health_check(), timeout=10.0)
+            if result.get("status") == "ok":
+                _ollama_status["status"] = "ok"
+                _ollama_status["error"] = None
+            else:
+                _ollama_status["status"] = "error"
+                _ollama_status["error"] = result.get("error")
+        except Exception as exc:
+            _ollama_status["status"] = "error"
+            _ollama_status["error"] = str(exc)
+        await asyncio.sleep(_OLLAMA_HEALTH_CHECK_INTERVAL)
 
 
 @app.on_event("shutdown")
@@ -162,14 +196,11 @@ async def health_check():
     except Exception as exc:
         db_status = f"error: {exc}"
 
-    ollama_status = "ok"
-    try:
-        from app.services.ollama_service import health_check as ollama_health_check
-        result = await asyncio.wait_for(ollama_health_check(), timeout=5.0)
-        if result.get("status") != "ok":
-            ollama_status = f"error: {result.get('error')}"
-    except Exception as exc:
-        ollama_status = f"error: {exc}"
+    ollama_status = (
+        "ok" if _ollama_status["status"] == "ok"
+        else f"error: {_ollama_status['error']}" if _ollama_status["status"] == "error"
+        else "unknown (not yet checked)"
+    )
 
     overall_ok = db_status == "ok"  # Ollama being down degrades interview features but not the whole API
     return {
