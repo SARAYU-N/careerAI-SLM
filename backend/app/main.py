@@ -1,4 +1,5 @@
 import os
+import asyncio
 import logging
 from dotenv import load_dotenv
 
@@ -7,6 +8,7 @@ load_dotenv()
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.core.middleware import RateLimitMiddleware
 from app.routes import interview, resume, auth, assessment, admin, candidate, admin_exams, notifications
 from app.routes.jd_benchmark import admin_router as jd_admin_router, candidate_router as jd_candidate_router
 from app.routes.project_readiness import admin_router as project_admin_router, candidate_router as project_candidate_router
@@ -32,17 +34,25 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Configure CORS
+# Rate limiting — Redis-backed when REDIS_URL is set (safe across workers/containers).
+# Registered before CORSMiddleware so CORS ends up outermost in the stack and still
+# attaches headers to 429 responses (Starlette wraps middlewares in reverse add-order).
+app.add_middleware(RateLimitMiddleware, requests_per_minute=int(os.getenv("RATE_LIMIT_PER_MINUTE", "60")))
+
+# Configure CORS — set ALLOWED_ORIGINS to a comma-separated list of prod
+# frontend origins (e.g. "https://app.example.com"); defaults to local dev servers.
+_default_origins = (
+    "http://localhost:3000,http://localhost:5173,http://localhost:5174,"
+    "http://localhost:5175,http://localhost:5176,http://localhost:8000"
+)
+_allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", _default_origins).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:5175",
-        "http://localhost:5176",
-        "http://localhost:8000"
-    ],  # React dev servers
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -96,10 +106,23 @@ async def startup_event():
     openrouter_api_key = os.getenv("OPENROUTER_API_KEY")
     jwt_secret         = os.getenv("JWT_SECRET_KEY")
 
+    # Unlike JWT_SECRET_KEY, MONGODB_URL has a legitimate default for local dev
+    # (mongodb://localhost:27017), so we can't hard-fail when it's unset — but
+    # that same default is an unauthenticated database, which must never be
+    # what's actually running in production. Surface it loudly instead of
+    # letting a missed env var silently point prod at an open local Mongo.
+    mongodb_url          = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
+    mongodb_url_explicit = bool(os.getenv("MONGODB_URL"))
+    mongodb_has_auth     = "@" in mongodb_url
+    mongodb_is_local     = "localhost" in mongodb_url or "127.0.0.1" in mongodb_url
+    mongodb_looks_safe   = mongodb_url_explicit and (mongodb_has_auth or not mongodb_is_local)
+
     checks = [
         (bool(jwt_secret and jwt_secret != "your-secret-key"), "[AUTH]    JWT secret configured.", "[AUTH]    JWT_SECRET_KEY missing or default — authentication will fail."),
         (bool(gemini_api_key),     "[AI]      Gemini API key configured.",    "[AI]      GEMINI_API_KEY not set — answer evaluation uses fallback scoring."),
         (bool(openrouter_api_key), "[AI]      OpenRouter API key configured.", "[AI]      OPENROUTER_API_KEY not set — question generation uses fallback phrasing."),
+        (mongodb_looks_safe, "[DB]      MongoDB URL is explicitly configured with credentials or a non-local host.",
+         "[DB]      MONGODB_URL is unset or points to an unauthenticated local MongoDB — fine for dev, NEVER deploy to production like this."),
     ]
     for ok, ok_msg, warn_msg in checks:
         if ok:
@@ -111,7 +134,6 @@ async def startup_event():
     # Fires a single 1-token ping — loads the model weights into memory on startup.
     try:
         from app.services.ollama_service import health_check as ollama_health_check
-        import asyncio
         result = await asyncio.wait_for(ollama_health_check(), timeout=30.0)
         if result.get("status") == "ok":
             logger.info(f"[OLLAMA]  Model warmed up: {result.get('model')} — response: {result.get('response', '').strip()}")
@@ -129,13 +151,34 @@ async def shutdown_event():
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
+    """Liveness/readiness check — verifies the app can actually reach its dependencies,
+    not just that the process is up. Used by container orchestrators/load balancers."""
     gemini_status = "configured" if os.getenv("GEMINI_API_KEY") else "not configured"
+
+    db_status = "ok"
+    try:
+        from app.core.database import get_db
+        await asyncio.wait_for(get_db().command("ping"), timeout=3.0)
+    except Exception as exc:
+        db_status = f"error: {exc}"
+
+    ollama_status = "ok"
+    try:
+        from app.services.ollama_service import health_check as ollama_health_check
+        result = await asyncio.wait_for(ollama_health_check(), timeout=5.0)
+        if result.get("status") != "ok":
+            ollama_status = f"error: {result.get('error')}"
+    except Exception as exc:
+        ollama_status = f"error: {exc}"
+
+    overall_ok = db_status == "ok"  # Ollama being down degrades interview features but not the whole API
     return {
-        "status": "ok",
+        "status": "ok" if overall_ok else "degraded",
         "message": "AI Career Platform is running",
         "version": "1.0.0",
-        "gemini": gemini_status
+        "gemini": gemini_status,
+        "mongodb": db_status,
+        "ollama": ollama_status,
     }
 
 

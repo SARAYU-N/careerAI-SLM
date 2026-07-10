@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
 from fastapi.responses import FileResponse
 from typing import Dict, Any
 import os
+import asyncio
 import shutil
 import hashlib
 import time
@@ -19,6 +20,7 @@ from app.services.assessment import (
 )
 from app.services.assessment.report_generator import AssessmentReportGenerator
 from app.core.database import get_db
+from app.routes.auth import require_candidate, require_admin, get_current_user
 
 router = APIRouter(prefix="/api/assessment", tags=["Assessment"])
 logger = logging.getLogger(__name__)
@@ -145,11 +147,13 @@ async def health():
 
 
 @router.get("/learner/profile/{learner_id}")
-async def get_learner_profile(learner_id: str):
-    profile = db_manager.load_learner_profile(learner_id)
+async def get_learner_profile(learner_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") != "admin" and learner_id != str(current_user["_id"]):
+        raise HTTPException(status_code=404, detail="Learner profile not found")
+    profile = await asyncio.to_thread(db_manager.load_learner_profile, learner_id)
     if not profile:
         profile = LearnerProfile(learner_id=learner_id)
-        db_manager.save_learner_profile(profile)
+        await asyncio.to_thread(db_manager.save_learner_profile, profile)
     return {
         "profile": {
             "learner_id":    profile.learner_id,
@@ -170,29 +174,30 @@ async def get_learner_profile(learner_id: str):
 @router.post("/generate/adaptive")
 async def generate_adaptive_assessment(
     document:    UploadFile = File(...),
-    learner_id:  str  = Form("anonymous"),
     mode:        str  = Form("adaptive"),
     review_mode: bool = Form(False),
     mcq_count:   int  = Form(10),
     saq_count:   int  = Form(3),
     essay_count: int  = Form(1),
+    current_user: dict = Depends(require_candidate),
 ):
+    learner_id = str(current_user["_id"])
     try:
         config.mcq_count   = mcq_count
         config.saq_count   = saq_count
         config.essay_count = essay_count
 
         start_time = time.time()
-        filepath   = _save_uploaded_file(document)
-        content    = _extract_document_content(filepath)
+        filepath   = await asyncio.to_thread(_save_uploaded_file, document)
+        content    = await asyncio.to_thread(_extract_document_content, filepath)
         logger.info(f"File extraction took {time.time() - start_time:.2f}s")
 
         if not content or content.isspace():
             raise HTTPException(status_code=400, detail="Could not extract text from the document.")
 
         gen_start       = time.time()
-        assessment_data = adaptive_engine.create_adaptive_assessment(
-            content, learner_id, AssessmentMode(mode)
+        assessment_data = await asyncio.to_thread(
+            adaptive_engine.create_adaptive_assessment, content, learner_id, AssessmentMode(mode)
         )
         logger.info(f"AI generation took {time.time() - gen_start:.2f}s")
 
@@ -204,7 +209,8 @@ async def generate_adaptive_assessment(
 
         if review_mode:
             document_name = Path(filepath).name
-            db_manager.save_question_drafts(
+            await asyncio.to_thread(
+                db_manager.save_question_drafts,
                 assessment_data.get("questions", []),
                 document_name=document_name,
                 created_by_learner_id=learner_id,
@@ -224,6 +230,7 @@ async def generate_adaptive_assessment(
             "questions":     assessment_data["questions"],
             "start_time":    assessment_data["start_time"],
             "document_name": document.filename,
+            "learner_id":    learner_id,
         }
         # Primary: in-memory cache; Secondary: MongoDB for restart survival
         assessment_sessions[session_id] = session_payload
@@ -235,16 +242,16 @@ async def generate_adaptive_assessment(
         raise
     except Exception as e:
         logger.error(f"Error generating assessment: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Error generating assessment")
 
 
 @router.post("/generate/topic")
-async def generate_topic_assessment(data: Dict[str, Any]):
+async def generate_topic_assessment(data: Dict[str, Any], current_user: dict = Depends(require_candidate)):
     """Generate assessment questions from a topic name — no file upload needed.
     Uses a direct LLM call with a focused prompt instead of the heavy adaptive engine."""
     try:
         topic      = (data.get("topic") or "").strip()
-        learner_id = data.get("learner_id", "anonymous")
+        learner_id = str(current_user["_id"])
         mode       = data.get("mode", "quiz")
         mcq_count  = min(int(data.get("mcq_count", 10)), 20)
         difficulty = (data.get("difficulty") or "medium").lower()
@@ -261,7 +268,6 @@ async def generate_topic_assessment(data: Dict[str, Any]):
         }.get(difficulty, "Cover a range of difficulty levels.")
 
         from app.services.ai.qwen_provider import ollama_provider
-        import asyncio
 
         prompt = f"""Generate exactly {mcq_count} multiple-choice questions about: {topic}
 
@@ -363,6 +369,7 @@ Return ONLY a JSON object in this exact format:
             "questions":     assessment_data["questions"],
             "start_time":    assessment_data["start_time"],
             "document_name": f"topic: {topic}",
+            "learner_id":    learner_id,
         }
         assessment_sessions[session_id] = session_payload
         await _persist_session(session_id, session_payload)
@@ -373,16 +380,16 @@ Return ONLY a JSON object in this exact format:
         raise
     except Exception as e:
         logger.error(f"Error generating topic assessment: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Error generating topic assessment")
 
 
 @router.post("/grade/adaptive")
-async def grade_adaptive_assessment(data: Dict[str, Any]):
+async def grade_adaptive_assessment(data: Dict[str, Any], current_user: dict = Depends(require_candidate)):
     try:
         session_id = data.get("session_id")
         answers    = data.get("answers", {})
         hints_used = data.get("hints_used", [])
-        learner_id = data.get("learner_id", "anonymous")
+        learner_id = str(current_user["_id"])
 
         # Prefer in-memory; fall back to MongoDB for post-restart grading
         cached_data = assessment_sessions.get(session_id) or (await _load_session(session_id))
@@ -391,12 +398,20 @@ async def grade_adaptive_assessment(data: Dict[str, Any]):
                 status_code=404,
                 detail="Assessment session not found or has expired — please start a new assessment",
             )
+        # Sessions created before this ownership check shipped have no learner_id
+        # recorded — treat those as unowned rather than locking users out mid-flight.
+        owner_id = cached_data.get("learner_id")
+        if owner_id and current_user.get("role") != "admin" and owner_id != learner_id:
+            raise HTTPException(
+                status_code=404,
+                detail="Assessment session not found or has expired — please start a new assessment",
+            )
 
         start_time = datetime.fromisoformat(cached_data["start_time"])
 
         grade_start = time.time()
-        results     = grading_engine.grade_assessment(
-            cached_data["questions"], answers, hints_used, learner_id, start_time
+        results     = await asyncio.to_thread(
+            grading_engine.grade_assessment, cached_data["questions"], answers, hints_used, learner_id, start_time
         )
         logger.info(f"Grading took {time.time() - grade_start:.2f}s")
 
@@ -404,7 +419,8 @@ async def grade_adaptive_assessment(data: Dict[str, Any]):
 
         # Persist completed session to MongoDB (sync via db_manager / PyMongo)
         try:
-            db_manager.save_session(
+            await asyncio.to_thread(
+                db_manager.save_session,
                 session_id    = session_id,
                 learner_id    = learner_id,
                 document_name = cached_data.get("document_name", "unknown"),
@@ -428,17 +444,17 @@ async def grade_adaptive_assessment(data: Dict[str, Any]):
         raise
     except Exception as e:
         logger.error(f"Error grading assessment: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Error grading assessment")
 
 
 @router.post("/export/pdf")
-async def export_assessment_pdf(data: Dict[str, Any]):
+async def export_assessment_pdf(data: Dict[str, Any], current_user: dict = Depends(require_candidate)):
     try:
         results    = data.get("results")
-        learner_id = data.get("learner_id", "anonymous")
+        learner_id = str(current_user["_id"])
         if not results:
             raise HTTPException(status_code=400, detail="No assessment results provided")
-        filepath = report_generator.generate_pdf(results, learner_id)
+        filepath = await asyncio.to_thread(report_generator.generate_pdf, results, learner_id)
         return FileResponse(
             path=filepath,
             filename=os.path.basename(filepath),
@@ -449,41 +465,42 @@ async def export_assessment_pdf(data: Dict[str, Any]):
         raise
     except Exception as e:
         logger.error(f"Error exporting PDF: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Error exporting PDF")
 
 
 # ── Teacher / Question-bank routes ─────────────────────────────────────────────
+# Moderation actions on the shared question bank — admin-only.
 
 @router.get("/teacher/questions")
-async def list_teacher_questions(status: str = "draft", limit: int = 100):
-    data = db_manager.list_questions_by_status(status=status, limit=limit)
+async def list_teacher_questions(status: str = "draft", limit: int = 100, _: dict = Depends(require_admin)):
+    data = await asyncio.to_thread(db_manager.list_questions_by_status, status=status, limit=limit)
     return {"status": status, "count": len(data), "items": data}
 
 
 @router.get("/teacher/questions/{question_id}")
-async def get_teacher_question(question_id: str):
-    q = db_manager.get_question_from_bank(question_id)
+async def get_teacher_question(question_id: str, _: dict = Depends(require_admin)):
+    q = await asyncio.to_thread(db_manager.get_question_from_bank, question_id)
     if not q:
         raise HTTPException(status_code=404, detail="Question not found")
     return q
 
 
 @router.post("/teacher/questions/{question_id}/approve")
-async def approve_teacher_question(question_id: str, body: Dict[str, Any]):
-    db_manager.set_question_status(question_id, "approved", reviewer_note=body.get("reviewer_note", ""))
+async def approve_teacher_question(question_id: str, body: Dict[str, Any], _: dict = Depends(require_admin)):
+    await asyncio.to_thread(db_manager.set_question_status, question_id, "approved", reviewer_note=body.get("reviewer_note", ""))
     return {"status": "approved", "question_id": question_id}
 
 
 @router.post("/teacher/questions/{question_id}/reject")
-async def reject_teacher_question(question_id: str, body: Dict[str, Any]):
-    db_manager.set_question_status(question_id, "rejected", reviewer_note=body.get("reviewer_note", ""))
+async def reject_teacher_question(question_id: str, body: Dict[str, Any], _: dict = Depends(require_admin)):
+    await asyncio.to_thread(db_manager.set_question_status, question_id, "rejected", reviewer_note=body.get("reviewer_note", ""))
     return {"status": "rejected", "question_id": question_id}
 
 
 @router.post("/teacher/questions/{question_id}/edit")
-async def edit_teacher_question(question_id: str, body: Dict[str, Any]):
+async def edit_teacher_question(question_id: str, body: Dict[str, Any], _: dict = Depends(require_admin)):
     new_data = body.get("question_data")
     if not isinstance(new_data, dict):
         raise HTTPException(status_code=400, detail="question_data must be an object")
-    db_manager.update_question_data(question_id, new_data, reviewer_note=body.get("reviewer_note", ""))
+    await asyncio.to_thread(db_manager.update_question_data, question_id, new_data, reviewer_note=body.get("reviewer_note", ""))
     return {"status": "updated", "question_id": question_id}

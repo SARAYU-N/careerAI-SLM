@@ -24,18 +24,30 @@ class EmbeddingService:
         return cls._instance
 
     def _load_model(self):
-        if self._model is None:
-            try:
-                from sentence_transformers import SentenceTransformer
-                logger.info(f"[RAG] Loading embedding model: {EMBEDDING_MODEL}")
-                self._model = SentenceTransformer(EMBEDDING_MODEL)
-                logger.info("[RAG] Embedding model loaded")
-            except ImportError:
-                logger.error("[RAG] sentence-transformers not installed")
-                raise
-            except Exception as e:
-                logger.error(f"[RAG] Failed to load embedding model: {e}")
-                raise
+        if self._model is not None:
+            return
+        try:
+            # Resume matching already loads all-MiniLM-L6-v2 as a process-wide
+            # singleton — reuse it instead of holding a second ~90MB copy in memory.
+            from app.services.resume.matching import _get_model as _get_matching_model, _model_name as _matching_model_name
+            if EMBEDDING_MODEL == _matching_model_name:
+                logger.info(f"[RAG] Reusing shared embedding model: {EMBEDDING_MODEL}")
+                self._model = _get_matching_model()
+                return
+        except ImportError:
+            pass
+
+        try:
+            from sentence_transformers import SentenceTransformer
+            logger.info(f"[RAG] Loading embedding model: {EMBEDDING_MODEL}")
+            self._model = SentenceTransformer(EMBEDDING_MODEL)
+            logger.info("[RAG] Embedding model loaded")
+        except ImportError:
+            logger.error("[RAG] sentence-transformers not installed")
+            raise
+        except Exception as e:
+            logger.error(f"[RAG] Failed to load embedding model: {e}")
+            raise
 
     def encode(self, text: str) -> np.ndarray:
         """Encode a single text string to a normalized embedding vector."""

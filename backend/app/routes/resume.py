@@ -42,6 +42,15 @@ UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 
+def _assert_owner_or_admin(doc: dict, current_user: dict, not_found_detail: str) -> None:
+    """A resume/JD/analysis result belongs to the user who created it. Admins can see any."""
+    if current_user.get("role") == "admin":
+        return
+    if doc.get("user_id") != str(current_user["_id"]):
+        # 404 instead of 403 — don't confirm to a caller that a given ID exists but isn't theirs
+        raise HTTPException(status_code=404, detail=not_found_detail)
+
+
 def _skill_key(skill: str) -> str:
     return skill.lower().replace("(", "").replace(")", "").strip()
 
@@ -164,12 +173,18 @@ async def analyze(
     user_id = str(current_user["_id"])
     
     try:
-        # Save Resume
-        resume_path = os.path.join(UPLOAD_FOLDER, resume.filename)
-        with open(resume_path, "wb") as buffer:
-            shutil.copyfileobj(resume.file, buffer)
+        # Save Resume — sanitize to a bare filename so a crafted upload name
+        # (e.g. "../../etc/passwd") can't write outside UPLOAD_FOLDER.
+        safe_resume_name = os.path.basename(resume.filename or "resume_upload")
+        resume_path = os.path.join(UPLOAD_FOLDER, safe_resume_name)
 
-        resume_data = extract_resume_data(resume_path)
+        def _save_resume_file():
+            with open(resume_path, "wb") as buffer:
+                shutil.copyfileobj(resume.file, buffer)
+
+        await asyncio.to_thread(_save_resume_file)
+
+        resume_data = await asyncio.to_thread(extract_resume_data, resume_path)
         if "error" in resume_data:
             raise HTTPException(status_code=422, detail=resume_data["error"])
 
@@ -227,13 +242,17 @@ async def analyze(
         if job_description_file:
             jd_safe_name = os.path.basename(job_description_file.filename or "jd_upload")
             jd_path = os.path.join(UPLOAD_FOLDER, jd_safe_name)
-            with open(jd_path, "wb") as buffer:
-                shutil.copyfileobj(job_description_file.file, buffer)
+
+            def _save_jd_file():
+                with open(jd_path, "wb") as buffer:
+                    shutil.copyfileobj(job_description_file.file, buffer)
+
+            await asyncio.to_thread(_save_jd_file)
 
             if jd_path.endswith(".pdf"):
-                jd_text = extract_text_from_pdf(jd_path)
+                jd_text = await asyncio.to_thread(extract_text_from_pdf, jd_path)
             elif jd_path.endswith(".docx"):
-                jd_text = extract_text_from_docx(jd_path)
+                jd_text = await asyncio.to_thread(extract_text_from_docx, jd_path)
 
             jd_filename = jd_safe_name
 
@@ -287,7 +306,7 @@ async def analyze(
         )
 
         # ── 4-tier smart matching ─────────────────────────────────────────────
-        match_result = smart_match(resume_skills, jd_skills, resume_text, jd_text)
+        match_result = await asyncio.to_thread(smart_match, resume_skills, jd_skills, resume_text, jd_text)
 
         # Emit structured debug logs so each pipeline stage is visible
         dbg = match_result["debug"]
@@ -511,15 +530,14 @@ async def analyze(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error analyzing resume: {str(e)}"
-        )
+        logger.error("Error analyzing resume: %s", e)
+        raise HTTPException(status_code=400, detail="Error analyzing resume")
 
 
 @router.post("/upload", response_model=UploadResumeResponse)
-async def upload_resume(file: UploadFile = File(...), user_id: str = Form(None)):
+async def upload_resume(file: UploadFile = File(...), current_user: dict = Depends(require_candidate)):
     """Upload and extract resume data, store in MongoDB."""
+    user_id = str(current_user["_id"])
     ALLOWED_EXTENSIONS = {".pdf", ".docx", ".doc"}
     MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
@@ -535,10 +553,13 @@ async def upload_resume(file: UploadFile = File(...), user_id: str = Form(None))
 
         file_path = os.path.join(UPLOAD_FOLDER, safe_name)
 
-        with open(file_path, "wb") as buffer:
-            buffer.write(contents)
+        def _write_upload():
+            with open(file_path, "wb") as buffer:
+                buffer.write(contents)
 
-        extracted_data = extract_resume_data(file_path)
+        await asyncio.to_thread(_write_upload)
+
+        extracted_data = await asyncio.to_thread(extract_resume_data, file_path)
         if "error" in extracted_data:
             raise HTTPException(status_code=422, detail=extracted_data["error"])
 
@@ -570,84 +591,85 @@ async def upload_resume(file: UploadFile = File(...), user_id: str = Form(None))
                 "resume_id": resume_id  # Return the MongoDB ID
             }
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error uploading resume: {str(e)}"
-        )
+        logger.error("Error uploading resume: %s", e)
+        raise HTTPException(status_code=400, detail="Error uploading resume")
 
 
 # ==================== DATA RETRIEVAL ENDPOINTS ====================
 
 @router.get("/resumes")
-async def get_user_resumes(user_id: str = None, limit: int = 20):
-    """Get all resumes for a user."""
+async def get_user_resumes(limit: int = 20, current_user: dict = Depends(get_current_user)):
+    """Get all resumes for the current user (or all, for admins)."""
     try:
-        resumes = await StorageService.list_resumes(user_id=user_id, limit=limit)
+        scope_id = None if current_user.get("role") == "admin" else str(current_user["_id"])
+        resumes = await StorageService.list_resumes(user_id=scope_id, limit=limit)
         # Convert ObjectId to string for JSON serialization
         for resume in resumes:
             resume["_id"] = str(resume["_id"])
         return {"resumes": resumes}
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error retrieving resumes: {str(e)}"
-        )
+        logger.error("Error retrieving resumes: %s", e)
+        raise HTTPException(status_code=400, detail="Error retrieving resumes")
 
 
 @router.get("/resumes/{resume_id}")
-async def get_resume_by_id(resume_id: str):
+async def get_resume_by_id(resume_id: str, current_user: dict = Depends(get_current_user)):
     """Get a specific resume by ID."""
     try:
         resume = await StorageService.get_resume(resume_id)
         if not resume:
             raise HTTPException(status_code=404, detail="Resume not found")
+        _assert_owner_or_admin(resume, current_user, "Resume not found")
         resume["_id"] = str(resume["_id"])
         return resume
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error retrieving resume: {str(e)}"
-        )
+        logger.error("Error retrieving resume %s: %s", resume_id, e)
+        raise HTTPException(status_code=400, detail="Error retrieving resume")
 
 
 @router.get("/jds")
-async def get_user_jds(user_id: str = None, limit: int = 20):
-    """Get all job descriptions for a user."""
+async def get_user_jds(limit: int = 20, current_user: dict = Depends(get_current_user)):
+    """Get all job descriptions for the current user (or all, for admins)."""
     try:
-        jds = await StorageService.list_jds(user_id=user_id, limit=limit)
+        scope_id = None if current_user.get("role") == "admin" else str(current_user["_id"])
+        jds = await StorageService.list_jds(user_id=scope_id, limit=limit)
         # Convert ObjectId to string for JSON serialization
         for jd in jds:
             jd["_id"] = str(jd["_id"])
         return {"jds": jds}
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error retrieving job descriptions: {str(e)}"
-        )
+        logger.error("Error retrieving job descriptions: %s", e)
+        raise HTTPException(status_code=400, detail="Error retrieving job descriptions")
 
 
 @router.get("/jds/{jd_id}")
-async def get_jd_by_id(jd_id: str):
+async def get_jd_by_id(jd_id: str, current_user: dict = Depends(get_current_user)):
     """Get a specific job description by ID."""
     try:
         jd = await StorageService.get_jd(jd_id)
         if not jd:
             raise HTTPException(status_code=404, detail="Job description not found")
+        _assert_owner_or_admin(jd, current_user, "Job description not found")
         jd["_id"] = str(jd["_id"])
         return jd
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error retrieving job description: {str(e)}"
-        )
+        logger.error("Error retrieving job description %s: %s", jd_id, e)
+        raise HTTPException(status_code=400, detail="Error retrieving job description")
 
 
 @router.get("/analysis-results")
-async def get_user_analysis_results(user_id: str = None, limit: int = 20):
-    """Get all analysis results for a user."""
+async def get_user_analysis_results(limit: int = 20, current_user: dict = Depends(get_current_user)):
+    """Get all analysis results for the current user (or all, for admins)."""
     try:
-        results = await StorageService.list_analysis_results(user_id=user_id, limit=limit)
+        scope_id = None if current_user.get("role") == "admin" else str(current_user["_id"])
+        results = await StorageService.list_analysis_results(user_id=scope_id, limit=limit)
         # Convert ObjectId to string for JSON serialization
         for result in results:
             result["_id"] = str(result["_id"])
@@ -657,60 +679,67 @@ async def get_user_analysis_results(user_id: str = None, limit: int = 20):
                 result["jd_id"] = str(result["jd_id"])
         return {"analysis_results": results}
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error retrieving analysis results: {str(e)}"
-        )
+        logger.error("Error retrieving analysis results: %s", e)
+        raise HTTPException(status_code=400, detail="Error retrieving analysis results")
 
 
 @router.get("/analysis-results/{analysis_id}")
-async def get_analysis_result_by_id(analysis_id: str):
+async def get_analysis_result_by_id(analysis_id: str, current_user: dict = Depends(get_current_user)):
     """Get a specific analysis result by ID."""
     try:
         result = await StorageService.get_analysis_result(analysis_id)
         if not result:
             raise HTTPException(status_code=404, detail="Analysis result not found")
+        _assert_owner_or_admin(result, current_user, "Analysis result not found")
         result["_id"] = str(result["_id"])
         if result.get("resume_id"):
             result["resume_id"] = str(result["resume_id"])
         if result.get("jd_id"):
             result["jd_id"] = str(result["jd_id"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error retrieving analysis result: {str(e)}"
-        )
+        logger.error("Error retrieving analysis result %s: %s", analysis_id, e)
+        raise HTTPException(status_code=400, detail="Error retrieving analysis result")
 
 
 @router.delete("/resumes/{resume_id}")
-async def delete_resume_by_id(resume_id: str):
+async def delete_resume_by_id(resume_id: str, current_user: dict = Depends(get_current_user)):
     """Delete a resume by ID."""
     try:
+        resume = await StorageService.get_resume(resume_id)
+        if not resume:
+            raise HTTPException(status_code=404, detail="Resume not found")
+        _assert_owner_or_admin(resume, current_user, "Resume not found")
         success = await StorageService.delete_resume(resume_id)
         if not success:
             raise HTTPException(status_code=404, detail="Resume not found")
         return {"message": "Resume deleted successfully"}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error deleting resume: {str(e)}"
-        )
+        logger.error("Error deleting resume %s: %s", resume_id, e)
+        raise HTTPException(status_code=400, detail="Error deleting resume")
 
 
 @router.delete("/analysis-results/{analysis_id}")
-async def delete_analysis_result_by_id(analysis_id: str):
+async def delete_analysis_result_by_id(analysis_id: str, current_user: dict = Depends(get_current_user)):
     """Delete an analysis result by ID."""
     try:
+        result = await StorageService.get_analysis_result(analysis_id)
+        if not result:
+            raise HTTPException(status_code=404, detail="Analysis result not found")
+        _assert_owner_or_admin(result, current_user, "Analysis result not found")
         success = await StorageService.delete_analysis_result(analysis_id)
         if not success:
             raise HTTPException(status_code=404, detail="Analysis result not found")
         return {"message": "Analysis result deleted successfully"}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Error deleting analysis result: {str(e)}"
-        )
+        logger.error("Error deleting analysis result %s: %s", analysis_id, e)
+        raise HTTPException(status_code=400, detail="Error deleting analysis result")
 
 
 # ==================== ROLE SKILL GENERATION ====================
@@ -1037,7 +1066,7 @@ async def get_dashboard_state(current_user: dict = Depends(require_candidate)):
     try:
         from app.routes.assessment import db_manager
         import json
-        learner_data = db_manager.export_learner_data(user_id)
+        learner_data = await asyncio.to_thread(db_manager.export_learner_data, user_id)
         for s in learner_data.get("sessions", []):
             # s is a tuple: (session_id, document_name, questions_data, answers_data, overall_score, time_taken, hints_used, assessment_mode, completed_at)
             try:

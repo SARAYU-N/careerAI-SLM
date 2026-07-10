@@ -1,0 +1,57 @@
+version: '3.8'
+
+# Production stack: code baked into images (no bind mounts), multiple uvicorn
+# workers, nginx serves the built frontend and reverse-proxies /api, mongo
+# and redis are not exposed to the host. Run alongside a separately hosted
+# Ollama instance (set AGENT_OLLAMA_BASE_URL) — see docs/QWEN_DEPLOYMENT_PLAN.md.
+#
+# Resource limits below are starting points for ~60 concurrent users on a
+# single host — tune via the env vars once you've observed real usage.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${UVICORN_WORKERS:-4}
+    env_file:
+      - backend/.env
+    environment:
+      - MONGODB_URL=mongodb://mongo:27017/${MONGO_DB_NAME:-careerai}
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - uploads_data:/app/uploads
+    restart: unless-stopped
+    mem_limit: ${API_MEM_LIMIT:-4g}
+    cpus: ${API_CPU_LIMIT:-2}
+    depends_on:
+      - mongo
+      - redis
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      - api
+
+  mongo:
+    image: mongo:latest
+    restart: unless-stopped
+    mem_limit: ${MONGO_MEM_LIMIT:-2g}
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:alpine
+    restart: unless-stopped
+    mem_limit: 512m
+
+volumes:
+  mongo_data:
+  uploads_data:

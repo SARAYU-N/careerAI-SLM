@@ -1,62 +1,28 @@
 version: '3.8'
 
+# Local development stack: live-reloads on source changes via the bind mount.
+# For production, use docker-compose.prod.yml instead (bakes code into the
+# image, runs multiple workers, no host ports on mongo/redis).
 services:
-  # --- API GATEWAY ---
   api:
     build: .
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - ./backend:/app
     environment:
       - MONGODB_URL=mongodb://mongo:27017
       - REDIS_URL=redis://redis:6379/0
       - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - AGENT_OLLAMA_BASE_URL=${AGENT_OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
     ports:
       - "8000:8000"
     depends_on:
       - mongo
       - redis
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
-  # --- CELERY WORKERS ---
-  
-  # High Priority Worker (AI Evaluations, Real-time responses)
-  worker_high:
-    build: .
-    command: celery -A app.core.celery_app worker -Q high_priority --loglevel=info --concurrency=4
-    volumes:
-      - ./backend:/app
-    environment:
-      - MONGODB_URL=mongodb://mongo:27017
-      - REDIS_URL=redis://redis:6379/0
-    depends_on:
-      - redis
-
-  # Standard Worker (Roadmaps, Indexing)
-  worker_medium:
-    build: .
-    command: celery -A app.core.celery_app worker -Q medium_priority --loglevel=info --concurrency=2
-    volumes:
-      - ./backend:/app
-    environment:
-      - MONGODB_URL=mongodb://mongo:27017
-      - REDIS_URL=redis://redis:6379/0
-    depends_on:
-      - redis
-
-  # Heavy IO Worker (PDFs, Emails)
-  worker_low:
-    build: .
-    command: celery -A app.core.celery_app worker -Q low_priority --loglevel=info --concurrency=1
-    volumes:
-      - ./backend:/app
-    environment:
-      - MONGODB_URL=mongodb://mongo:27017
-      - REDIS_URL=redis://redis:6379/0
-    depends_on:
-      - redis
-
-  # --- INFRASTRUCTURE ---
-  
   mongo:
     image: mongo:latest
     ports:
@@ -68,16 +34,6 @@ services:
     image: redis:alpine
     ports:
       - "6379:6379"
-
-  # Monitoring
-  flower:
-    image: mher/flower
-    environment:
-      - CELERY_BROKER_URL=redis://redis:6379/0
-    ports:
-      - "5555:5555"
-    depends_on:
-      - redis
 
 volumes:
   mongo_data:

@@ -24,3 +24,4 @@ fpdf2
 python-levenshtein
 google-genai
 json-repair
+redis
