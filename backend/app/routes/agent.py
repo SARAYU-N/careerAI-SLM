@@ -55,7 +55,7 @@ async def agent_chat(
         logger.error(f"Agent chat error: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Agent error: {e}",
+            detail="Agent error — please try again",
         )
 
 

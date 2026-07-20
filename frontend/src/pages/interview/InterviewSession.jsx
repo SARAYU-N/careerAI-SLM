@@ -167,7 +167,7 @@ export default function InterviewSession() {
     const recover = async () => {
       setRecovering(true);
       try {
-        const res = await fetch(`/api/interview/sessions/${storedSessionId}/mongodb`);
+        const res = await fetch(`/api/interview/sessions/${storedSessionId}/mongodb`, { headers: getAuthHeader() });
         if (!res.ok || cancelled) { clearSession(); return; }
         const data = await res.json();
         const rebuilt = [];
@@ -279,8 +279,7 @@ export default function InterviewSession() {
 
   const getAuthHeader = () => {
     try {
-      const stored = localStorage.getItem('pf_auth_user');
-      const token  = stored ? JSON.parse(stored)?.token : null;
+      const token = localStorage.getItem('access_token');
       return token ? { Authorization: `Bearer ${token}` } : {};
     } catch { return {}; }
   };

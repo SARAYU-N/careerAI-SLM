@@ -24,6 +24,53 @@ router = APIRouter(prefix="/api/auth", tags=["authentication"])
 # instead of FastAPI's default 403 (Forbidden), which was misleading during auth transitions.
 security = HTTPBearer(auto_error=False)
 
+# ==================== LOGIN BRUTE-FORCE PROTECTION ====================
+# Tracked in MongoDB (not an in-memory dict) so lockouts survive a restart and
+# stay correct if the API is ever scaled to multiple worker processes.
+MAX_FAILED_LOGIN_ATTEMPTS = 5
+LOGIN_LOCKOUT_MINUTES = 15
+LOGIN_ATTEMPT_WINDOW_MINUTES = 15
+
+
+async def _check_login_lockout(db, email: str) -> None:
+    """Raise 429 if this email is currently locked out from too many failed attempts."""
+    from datetime import timedelta
+    record = await db.login_attempts.find_one({"email": email})
+    if record and record.get("locked_until") and record["locked_until"] > datetime.utcnow():
+        remaining_seconds = (record["locked_until"] - datetime.utcnow()).total_seconds()
+        remaining_minutes = max(1, round(remaining_seconds / 60))
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed login attempts. Try again in {remaining_minutes} minute(s).",
+        )
+
+
+async def _record_failed_login(db, email: str) -> None:
+    """Increment the failed-attempt counter for this email and lock it out if the threshold is hit."""
+    from datetime import timedelta
+    now = datetime.utcnow()
+    record = await db.login_attempts.find_one({"email": email})
+
+    window_expired = (
+        not record
+        or not record.get("first_failed_at")
+        or (now - record["first_failed_at"]) > timedelta(minutes=LOGIN_ATTEMPT_WINDOW_MINUTES)
+    )
+    failed_count = 1 if window_expired else record.get("failed_count", 0) + 1
+    first_failed_at = now if window_expired else record["first_failed_at"]
+
+    update = {"email": email, "failed_count": failed_count, "first_failed_at": first_failed_at}
+    if failed_count >= MAX_FAILED_LOGIN_ATTEMPTS:
+        update["locked_until"] = now + timedelta(minutes=LOGIN_LOCKOUT_MINUTES)
+        logger.warning("Login lockout triggered for %s after %d failed attempts", email, failed_count)
+
+    await db.login_attempts.update_one({"email": email}, {"$set": update}, upsert=True)
+
+
+async def _clear_failed_login(db, email: str) -> None:
+    """Reset the failed-attempt counter after a successful login."""
+    await db.login_attempts.delete_one({"email": email})
+
 
 # ==================== AUTH DEPENDENCY ====================
 
@@ -128,10 +175,14 @@ async def register(_: RegisterRequest):
 @router.post("/login", response_model=TokenResponse)
 async def login(request: LoginRequest):
     db = get_db()
+    email = request.email.strip().lower()
 
-    user = await db["users"].find_one({"email": request.email.strip().lower()})
+    await _check_login_lockout(db, email)
+
+    user = await db["users"].find_one({"email": email})
 
     if not user or not verify_password(request.password, user["password"]):
+        await _record_failed_login(db, email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
@@ -143,9 +194,11 @@ async def login(request: LoginRequest):
             detail="User account is disabled",
         )
 
+    await _clear_failed_login(db, email)
+
     user_id = str(user["_id"])
     role = user.get("role", "candidate")
-    
+
     # Update last login
     await db["users"].update_one(
         {"_id": user["_id"]},
@@ -154,7 +207,7 @@ async def login(request: LoginRequest):
 
     access_token = create_access_token(user_id, user["email"], role)
 
-    logger.info(f"User logged in: {request.email}")
+    logger.info(f"User logged in: {email}")
 
     return TokenResponse(
         access_token=access_token,

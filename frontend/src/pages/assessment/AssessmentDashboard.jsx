@@ -2,7 +2,6 @@ import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { FileUp, Brain, ArrowRight, CheckCircle2, Zap, BookOpen } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 import Card from '../../components/shared/Card';
 
 const QUESTION_COUNTS = [5, 10, 15, 20];
@@ -24,7 +23,6 @@ const TIPS_TOPIC = [
 ];
 
 export default function AssessmentDashboard() {
-  const { user }  = useAuth();
   const navigate  = useNavigate();
   const fileRef   = useRef(null);
   const [sourceMode, setSourceMode] = useState('document');
@@ -46,22 +44,25 @@ export default function AssessmentDashboard() {
     setLoading(true);
 
     try {
+      const token = localStorage.getItem('access_token');
       let res;
       if (sourceMode === 'document') {
         const formData = new FormData();
         formData.append('document', file);
-        formData.append('learner_id', user.user_id);
         formData.append('mcq_count', config.mcq_count);
         formData.append('difficulty', config.difficulty.toLowerCase());
         formData.append('mode', 'quiz');
-        res = await fetch('/api/assessment/generate/adaptive', { method: 'POST', body: formData });
+        res = await fetch('/api/assessment/generate/adaptive', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
       } else {
         res = await fetch('/api/assessment/generate/topic', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({
             topic:      topic.trim(),
-            learner_id: user.user_id,
             mcq_count:  config.mcq_count,
             difficulty: config.difficulty.toLowerCase(),
             mode:       'quiz',

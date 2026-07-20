@@ -2,10 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, Lightbulb, Clock, Send, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 
 const AssessmentSession = () => {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [assessment, setAssessment] = useState(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -42,14 +40,14 @@ const AssessmentSession = () => {
     try {
       const payload = {
         session_id: assessment.session_id,
-        learner_id: user.user_id,
         answers: answers,
         hints_used: Array.from(hintsUsed)
       };
 
+      const token = localStorage.getItem('access_token');
       const response = await fetch('/api/assessment/grade/adaptive', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload)
       });
 

@@ -448,7 +448,7 @@ async def create_company_exam(
         
     except Exception as e:
         logger.error(f"Error creating company exam: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Error creating company exam")
 
 @router.get("/exams")
 async def list_company_exams(current_user: dict = Depends(require_candidate)):
@@ -1362,7 +1362,7 @@ async def submit_company_exam(
         
     except Exception as e:
         logger.error(f"Error submitting custom company exam: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Error submitting exam")
 
 @router.get("/candidate/progress")
 async def get_candidate_progress_hub(current_user: dict = Depends(require_candidate)):

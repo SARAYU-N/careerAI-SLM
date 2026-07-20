@@ -1,5 +1,10 @@
 const API_BASE_URL = "/api";
 
+function _authHeaders(extra = {}) {
+  const token = localStorage.getItem("access_token");
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
+}
+
 async function _throwIfNotOk(response, fallback) {
   if (response.ok) return;
   let detail = fallback;
@@ -18,9 +23,7 @@ export const interviewApi = {
   startRoleInterview: async (role, mode = "text", maxQuestions = 6, userId = null) => {
     const response = await fetch(`${API_BASE_URL}/interview/start/role`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ role, mode, max_questions: maxQuestions, user_id: userId }),
     });
 
@@ -45,6 +48,7 @@ export const interviewApi = {
 
     const response = await fetch(`${API_BASE_URL}/interview/start/resume`, {
       method: "POST",
+      headers: _authHeaders(),
       body: formData,
     });
 
@@ -56,9 +60,7 @@ export const interviewApi = {
   submitAnswer: async (sessionId, answer) => {
     const response = await fetch(`${API_BASE_URL}/interview/answer`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ session_id: sessionId, answer }),
     });
 
@@ -70,9 +72,7 @@ export const interviewApi = {
   endInterview: async (sessionId) => {
     const response = await fetch(`${API_BASE_URL}/interview/end`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ session_id: sessionId }),
     });
 
@@ -83,7 +83,8 @@ export const interviewApi = {
   // Get report
   getReport: async (sessionId) => {
     const response = await fetch(
-      `${API_BASE_URL}/interview/report/${sessionId}`
+      `${API_BASE_URL}/interview/report/${sessionId}`,
+      { headers: _authHeaders() }
     );
 
     await _throwIfNotOk(response, "Failed to fetch report");
