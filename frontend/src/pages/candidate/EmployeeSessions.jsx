@@ -5,7 +5,7 @@ import axios from 'axios';
 import {
   Calendar, Clock, CheckCircle, X, MapPin, Monitor,
   Radio, Building2, KeyRound, History, Plus,
-  Wifi, WifiOff, ChevronDown, User,
+  Wifi, WifiOff, ChevronDown, User, ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -34,9 +34,13 @@ const STATUS_STYLES = {
   expired:       { color: '#DC2626',              bg: '#FEF2F2',                    label: 'Ended' },
 };
 
+const asUtcDate = (isoString) => new Date(
+  isoString.endsWith('Z') || /[+-]\d{2}:\d{2}$/.test(isoString) ? isoString : `${isoString}Z`
+);
+
 const isSessionExpired = (session) => {
   if (!session.scheduled_date) return false;
-  const start = new Date(session.scheduled_date);
+  const start = asUtcDate(session.scheduled_date);
   const dur = session.duration_minutes || 60;
   const end = new Date(start.getTime() + dur * 60000);
   return new Date() > end;
@@ -44,7 +48,7 @@ const isSessionExpired = (session) => {
 
 const isSessionTimeArrived = (session) => {
   if (!session.scheduled_date) return false;
-  const start = new Date(session.scheduled_date);
+  const start = asUtcDate(session.scheduled_date);
   return new Date() >= new Date(start.getTime() - 5 * 60000);
 };
 
@@ -52,7 +56,7 @@ const isSessionTimeArrived = (session) => {
 /* ── Code Input — 7 character boxes ── */
 function CodeInput({ value, onChange }) {
   const refs = useRef([]);
-  const chars = value.padEnd(7, '').slice(0, 7).split('');
+  const chars = value.padEnd(7, ' ').slice(0, 7).split('');
 
   const handleKey = (i, e) => {
     const char = e.key.toUpperCase();
@@ -118,6 +122,7 @@ function ActiveSessionCard({ session }) {
   const [code, setCode]           = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [marked, setMarked]       = useState(false);
+  const locationRef = useRef(null);
 
   const expired      = isSessionExpired(session);
   const isActive     = session.status === 'active' && !expired;
@@ -125,14 +130,29 @@ function ActiveSessionCard({ session }) {
   const codeActive   = isActive && session.session_type === 'physical';
   const st = expired ? STATUS_STYLES.expired : isStartingSoon ? STATUS_STYLES.starting_soon : (STATUS_STYLES[session.status] || STATUS_STYLES.scheduled);
 
+  // Request GPS as soon as the employee joins so it's ready by submit time (avoids submit-time delay).
+  useEffect(() => {
+    if (joined && codeActive && session.geofence_enabled && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => { locationRef.current = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }; },
+        () => { locationRef.current = null; },
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    }
+  }, [joined, codeActive, session.geofence_enabled]);
+
   const submitCode = async () => {
     const clean = code.trim().toUpperCase();
     if (clean.length < 6) { toast.error('Please enter the full attendance code'); return; }
     setSubmitting(true);
     try {
+      const loc = locationRef.current;
       const res = await axios.post('/api/academy/employee/mark-attendance', {
         session_id: session.id,
         code: clean,
+        lat: loc?.lat ?? null,
+        lng: loc?.lng ?? null,
+        accuracy: loc?.accuracy ?? null,
       });
       if (res.data.status === 'already_marked') toast.info(res.data.message);
       else toast.success(res.data.message || 'Attendance marked!');
@@ -209,6 +229,11 @@ function ActiveSessionCard({ session }) {
               <p style={{ fontSize: 11, color: 'var(--text-secondary)', textAlign: 'center', marginBottom: 16 }}>
                 Type the code displayed by the session host
               </p>
+              {session.geofence_enabled && (
+                <p style={{ fontSize: 10, color: '#7C3AED', textAlign: 'center', marginTop: -10, marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                  <ShieldCheck size={11} /> This session checks you're near the venue — allow location access if prompted
+                </p>
+              )}
               <CodeInput value={code} onChange={setCode} />
               <button onClick={submitCode} disabled={submitting || code.replace(/\s/g, '').length < 6}
                 className="pf-btn-primary"
@@ -460,6 +485,7 @@ export default function EmployeeSessions() {
   const [customVenue, setCustomVenue]   = useState('');
   const [schedDate, setSchedDate]       = useState('');
   const [schedTime, setSchedTime]       = useState('10:00');
+  const [geofenceEnabled, setGeofenceEnabled] = useState(false);
   const [creating, setCreating]         = useState(false);
 
   const todayStr = () => new Date().toISOString().split('T')[0];
@@ -505,9 +531,10 @@ export default function EmployeeSessions() {
         scheduled_date: schedDate || null,
         scheduled_time: schedTime || '10:00',
         venue: category === 'training' ? selectedVenue : null,
+        geofence_enabled: category === 'training' ? geofenceEnabled : false,
       });
       toast.success(category === 'quick_connect' ? 'Quick connect requested — waiting for admin approval' : 'Session requested — waiting for admin approval');
-      setTitle(''); setPurpose(''); setCategory('training'); setDept('All Departments'); setDuration(60); setVenue(''); setCustomVenue(''); setShowCreate(false);
+      setTitle(''); setPurpose(''); setCategory('training'); setDept('All Departments'); setDuration(60); setVenue(''); setCustomVenue(''); setGeofenceEnabled(false); setShowCreate(false);
       load();
     } catch (err) { toast.error(err?.response?.data?.detail || 'Failed'); }
     finally { setCreating(false); }
@@ -583,7 +610,7 @@ export default function EmployeeSessions() {
               { key: 'training', label: 'Training Session', desc: 'With attendance tracking' },
               { key: 'quick_connect', label: 'Quick Connect', desc: 'Informal — no attendance' },
             ].map(c => (
-              <button key={c.key} type="button" onClick={() => setCategory(c.key)}
+              <button key={c.key} type="button" onClick={() => { setCategory(c.key); if (c.key !== 'training') setGeofenceEnabled(false); }}
                 style={{
                   flex: 1, padding: '12px 14px', borderRadius: 10, cursor: 'pointer', textAlign: 'left',
                   border: category === c.key ? '2px solid var(--color-primary)' : '1px solid var(--border-color)',
@@ -624,7 +651,7 @@ export default function EmployeeSessions() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>Date</label>
-              <input className="pf-input" type="date" value={schedDate} min={todayStr()} onChange={e => setSchedDate(e.target.value)} style={{ fontSize: 13 }} />
+              <input className="pf-input" type="date" required value={schedDate} min={todayStr()} onChange={e => setSchedDate(e.target.value)} style={{ fontSize: 13 }} />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>Start Time</label>
@@ -647,7 +674,7 @@ export default function EmployeeSessions() {
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>Venue</label>
                 <div style={{ position: 'relative' }}>
-                  <select className="pf-input" value={venue} onChange={e => { setVenue(e.target.value); setCustomVenue(''); }} style={{ appearance: 'none', paddingRight: 32, cursor: 'pointer', fontSize: 13 }}>
+                  <select className="pf-input" value={venue} onChange={e => { setVenue(e.target.value); setCustomVenue(''); setGeofenceEnabled(false); }} style={{ appearance: 'none', paddingRight: 32, cursor: 'pointer', fontSize: 13 }}>
                     <option value="">Select venue...</option>
                     {VENUES.map(v => <option key={v} value={v}>{v}</option>)}
                     <option value="__custom__">Other</option>
@@ -656,6 +683,18 @@ export default function EmployeeSessions() {
                 </div>
                 {venue === '__custom__' && <input className="pf-input" value={customVenue} onChange={e => setCustomVenue(e.target.value)} placeholder="Venue name" style={{ fontSize: 13, marginTop: 8 }} />}
               </div>
+            </div>
+          )}
+
+          {/* Geofence toggle — only for training sessions with a known venue */}
+          {category === 'training' && venue && venue !== '__custom__' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, padding: '10px 14px', background: 'var(--bg-surface-2, #F8FAFC)', borderRadius: 10, border: '1px solid var(--border-color)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+                <input type="checkbox" checked={geofenceEnabled} onChange={e => setGeofenceEnabled(e.target.checked)} style={{ accentColor: '#7C3AED', width: 15, height: 15 }} />
+                <ShieldCheck size={13} style={{ color: '#7C3AED' }} />
+                Require location verification
+              </label>
+              <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Only works if admin has set up {venue}'s location.</span>
             </div>
           )}
 

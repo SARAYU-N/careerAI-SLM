@@ -6,7 +6,7 @@ import {
   Plus, Calendar, Clock, Trash2,
   Radio, CheckCircle, Upload, X, ChevronDown, ChevronUp,
   Wifi, WifiOff, Monitor, MapPin, RefreshCw, Layers,
-  FileSpreadsheet, UserCheck, Ban, User,
+  FileSpreadsheet, UserCheck, Ban, User, LocateFixed, ShieldCheck,
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 
@@ -261,6 +261,98 @@ function TeamsUpload({ sessionId, sessionDept, onDone, deptList }) {
 
 
 /* ══════════════════════════════════════════════════════════════════
+   VENUE LOCATIONS — one-time GPS setup per physical room, used to
+   geofence attendance so employees must be on-site to mark present.
+   ══════════════════════════════════════════════════════════════════ */
+function VenueLocationsPanel() {
+  const [open, setOpen]         = useState(false);
+  const [locations, setLocations] = useState({}); // venue -> {lat, lng, radius_m, updated_at, updated_by}
+  const [radii, setRadii]       = useState({});   // venue -> pending radius input value
+  const [capturing, setCapturing] = useState(null);
+
+  const load = async () => {
+    try {
+      const res = await axios.get('/api/academy/venue-locations');
+      const map = {};
+      (res.data ?? []).forEach(v => { map[v.venue] = v; });
+      setLocations(map);
+    } catch { /* silent */ }
+  };
+
+  useEffect(() => { if (open) load(); }, [open]);
+
+  const captureLocation = (venue) => {
+    if (!navigator.geolocation) { toast.error('Geolocation is not supported by this browser'); return; }
+    setCapturing(venue);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          await axios.post('/api/academy/venue-locations', {
+            venue,
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            radius_m: Number(radii[venue]) || locations[venue]?.radius_m || 175,
+          });
+          toast.success(`Location saved for ${venue}`);
+          load();
+        } catch (err) { toast.error(err?.response?.data?.detail || 'Failed to save location'); }
+        finally { setCapturing(null); }
+      },
+      () => { toast.error('Could not get your location — check browser location permissions'); setCapturing(null); },
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  };
+
+  return (
+    <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 16, marginBottom: 24, overflow: 'hidden' }}>
+      <div onClick={() => setOpen(p => !p)} style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
+        <div style={{ width: 36, height: 36, borderRadius: 10, background: '#EDE9FE', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <ShieldCheck size={16} style={{ color: '#7C3AED' }} />
+        </div>
+        <div style={{ flex: 1 }}>
+          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>Venue Locations</p>
+          <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Set each room's GPS location once to enable location-verified attendance.</p>
+        </div>
+        <ChevronDown size={16} style={{ color: 'var(--text-muted)', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+      </div>
+
+      {open && (
+        <div style={{ borderTop: '1px solid var(--border)', padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>
+            Stand inside the room and tap "Capture Here" — your browser's GPS position is saved as that venue's location. Attendance for sessions with location verification enabled will be checked against this.
+          </p>
+          {VENUES.map(v => {
+            const loc = locations[v];
+            return (
+              <div key={v} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)' }}>
+                <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{v}</span>
+                {loc ? (
+                  <span style={{ fontSize: 11, color: '#059669', fontWeight: 600 }}>Set · {loc.radius_m}m radius</span>
+                ) : (
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Not configured</span>
+                )}
+                <input
+                  type="number" min={20} max={1000}
+                  value={radii[v] ?? loc?.radius_m ?? 175}
+                  onChange={e => setRadii(r => ({ ...r, [v]: e.target.value }))}
+                  title="Geofence radius (meters)"
+                  style={{ width: 64, fontSize: 12, padding: '5px 8px', borderRadius: 6, border: '1px solid var(--border)' }}
+                />
+                <button onClick={() => captureLocation(v)} disabled={capturing === v}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 8, background: '#EDE9FE', color: '#7C3AED', border: 'none', fontSize: 12, fontWeight: 600, cursor: capturing === v ? 'default' : 'pointer', opacity: capturing === v ? 0.6 : 1 }}>
+                  <LocateFixed size={12} /> {capturing === v ? 'Capturing…' : 'Capture Here'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
    SESSION CARD
    ══════════════════════════════════════════════════════════════════ */
 function SessionCard({ session, onRefresh, deptList }) {
@@ -350,6 +442,11 @@ function SessionCard({ session, onRefresh, deptList }) {
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 99, background: isPhysical ? '#EDE9FE' : '#E0F2FE', color: isPhysical ? '#7C3AED' : '#0284C7' }}>
                   {isPhysical ? <MapPin size={9} /> : <Monitor size={9} />}
                   {isPhysical ? 'Physical' : 'Online'}
+                </span>
+              )}
+              {session.geofence_enabled && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 99, background: '#EDE9FE', color: '#7C3AED' }}>
+                  <ShieldCheck size={9} /> Location Verified
                 </span>
               )}
               <span style={{ fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 99, background: '#F1F5F9', color: '#475569' }}>
@@ -477,7 +574,13 @@ function SessionCard({ session, onRefresh, deptList }) {
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.user_name || a.name_from_excel || '—'}</p>
-                    {a.source && <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>via {a.source}</p>}
+                    {a.source && (
+                      <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                        via {a.source}
+                        {a.distance_m != null && ` · ${Math.round(a.distance_m)}m from venue`}
+                        {a.location_unverified && ' · location unverified'}
+                      </p>
+                    )}
                   </div>
                   {a.duration_minutes != null && <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{a.duration_minutes}m</span>}
                   <span style={{ fontSize: 10, fontWeight: 700, color: a.is_present ? '#059669' : '#DC2626', background: a.is_present ? '#ECFDF5' : '#FEF2F2', padding: '2px 7px', borderRadius: 99 }}>
@@ -525,6 +628,7 @@ export default function AdminAcademySessions() {
   const [customVenue, setCustomVenue] = useState('');
   const [batchEnabled, setBatchEnabled] = useState(false);
   const [batchCount, setBatchCount]   = useState(2);
+  const [geofenceEnabled, setGeofenceEnabled] = useState(false);
   const [submitting, setSubmitting]   = useState(false);
 
   const loadedOnce = useRef(false);
@@ -573,11 +677,12 @@ export default function AdminAcademySessions() {
         scheduled_time: schedTime || '10:00',
         venue: type === 'physical' ? selectedVenue : null,
         batch_count: batchEnabled ? batchCount : 0,
+        geofence_enabled: type === 'physical' ? geofenceEnabled : false,
       });
       toast.success('Session created');
       setTitle(''); setType('physical'); setDept('All Departments');
       setDuration(60); setSchedDate(''); setVenue(''); setCustomVenue('');
-      setBatchEnabled(false); setShowForm(false);
+      setBatchEnabled(false); setGeofenceEnabled(false); setShowForm(false);
       load();
     } catch (err) {
       toast.error(err?.response?.data?.detail || 'Failed to create session');
@@ -629,6 +734,8 @@ export default function AdminAcademySessions() {
           ))}
         </div>
 
+        <VenueLocationsPanel />
+
         {/* Create form */}
         {showForm && (
           <form onSubmit={handleCreate} style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 28, marginBottom: 24, boxShadow: 'var(--shadow-sm)' }}>
@@ -642,7 +749,7 @@ export default function AdminAcademySessions() {
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>Type</label>
                 <div style={{ position: 'relative' }}>
-                  <select className="pf-input" value={type} onChange={e => { setType(e.target.value); if (e.target.value === 'online') { setVenue(''); setCustomVenue(''); } }}
+                  <select className="pf-input" value={type} onChange={e => { setType(e.target.value); if (e.target.value === 'online') { setVenue(''); setCustomVenue(''); setGeofenceEnabled(false); } }}
                     style={{ appearance: 'none', paddingRight: 32, cursor: 'pointer', fontSize: 13 }}>
                     <option value="physical">Physical (Code Attendance)</option>
                     <option value="online">Online (Teams Excel)</option>
@@ -675,7 +782,7 @@ export default function AdminAcademySessions() {
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>Scheduled Date</label>
-                <input className="pf-input" type="date" value={schedDate} onChange={e => setSchedDate(e.target.value)} style={{ fontSize: 13 }} />
+                <input className="pf-input" type="date" required value={schedDate} onChange={e => setSchedDate(e.target.value)} style={{ fontSize: 13 }} />
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>Start Time</label>
@@ -728,7 +835,7 @@ export default function AdminAcademySessions() {
                 </label>
                 <div style={{ display: 'flex', gap: 10 }}>
                   <div style={{ position: 'relative', flex: 1 }}>
-                    <select className="pf-input" value={venue} onChange={e => { setVenue(e.target.value); setCustomVenue(''); }}
+                    <select className="pf-input" value={venue} onChange={e => { setVenue(e.target.value); setCustomVenue(''); setGeofenceEnabled(false); }}
                       style={{ appearance: 'none', paddingRight: 32, cursor: 'pointer', fontSize: 13 }}>
                       <option value="">Select venue...</option>
                       {VENUES.map(v => <option key={v} value={v}>{v}</option>)}
@@ -745,7 +852,7 @@ export default function AdminAcademySessions() {
             )}
 
             {/* Batch toggle */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, padding: '12px 16px', background: 'var(--bg-surface-2)', borderRadius: 10, border: '1px solid var(--border)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, padding: '12px 16px', background: 'var(--bg-surface-2)', borderRadius: 10, border: '1px solid var(--border)' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
                 <input type="checkbox" checked={batchEnabled} onChange={e => setBatchEnabled(e.target.checked)} style={{ accentColor: '#0EA5E9', width: 16, height: 16 }} />
                 <Layers size={14} style={{ color: '#8B5CF6' }} />
@@ -759,6 +866,20 @@ export default function AdminAcademySessions() {
                 </div>
               )}
             </div>
+
+            {/* Geofence toggle — only for physical sessions with a known venue */}
+            {type === 'physical' && venue && venue !== '__custom__' && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, padding: '12px 16px', background: 'var(--bg-surface-2)', borderRadius: 10, border: '1px solid var(--border)' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                  <input type="checkbox" checked={geofenceEnabled} onChange={e => setGeofenceEnabled(e.target.checked)} style={{ accentColor: '#7C3AED', width: 16, height: 16 }} />
+                  <ShieldCheck size={14} style={{ color: '#7C3AED' }} />
+                  Require location verification
+                </label>
+                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  Employees must be near {venue} to mark attendance. Requires the venue's location to be set below.
+                </span>
+              </div>
+            )}
 
             <div style={{ display: 'flex', gap: 10 }}>
               <button type="submit" className="pf-btn-primary" disabled={submitting} style={{ fontSize: 13, opacity: submitting ? 0.7 : 1 }}>

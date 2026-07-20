@@ -176,6 +176,13 @@ async def connect_db():
         await users_collection.create_index([("role", 1), ("status", 1)])
         await users_collection.create_index([("role", 1), ("is_active", 1)])
 
+        # Academy attendance: one record per (session, user) — prevents duplicate
+        # attendance rows from concurrent submissions (e.g. a double-tap on the
+        # code entry, or a retried request racing the check-then-insert in
+        # academy.py). Callers catch the resulting DuplicateKeyError.
+        att_col = db["academy_attendance"]
+        await att_col.create_index([("session_id", 1), ("user_id", 1)], unique=True)
+
         # Users: manager hierarchy indexes (sparse — not all users will have these)
         await users_collection.create_index("department_id", sparse=True)
         await users_collection.create_index("manager_id", sparse=True)
@@ -235,6 +242,12 @@ async def connect_db():
         await cert_col.create_index("request_id", sparse=True)
         await cert_col.create_index([("request_id", 1), ("user_id", 1)])
         # ────────────────────────────────────────────────────────────
+
+        # Login brute-force tracking — auto-expire a day after the last failed
+        # attempt so the collection doesn't grow unbounded with old counters.
+        login_attempts_col = db["login_attempts"]
+        await login_attempts_col.create_index("email", unique=True)
+        await login_attempts_col.create_index("first_failed_at", expireAfterSeconds=86400)
 
         logger.info("[SUCCESS] Connected to MongoDB")
         logger.info("[SUCCESS] Database indexes created")

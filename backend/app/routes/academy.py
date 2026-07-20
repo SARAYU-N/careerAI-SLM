@@ -15,12 +15,16 @@ Endpoints:
   GET    /api/academy/employee/sessions                 — Sessions visible to current employee
   POST   /api/academy/employee/mark-attendance          — Employee submits code
   GET    /api/academy/employee/my-attendance             — Employee's own history
+  GET    /api/academy/venue-locations                    — List saved venue GPS locations (admin)
+  POST   /api/academy/venue-locations                    — Save/update a venue's GPS location + radius (admin)
 """
 
 import os
 import re
+import math
 import random
 import string
+import asyncio
 import logging
 from datetime import datetime, timedelta
 from typing import Optional, List
@@ -28,6 +32,7 @@ from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
 from pydantic import BaseModel
 from bson import ObjectId
+from pymongo.errors import DuplicateKeyError, BulkWriteError
 
 from app.core.database import get_db
 from app.routes.auth import require_admin, get_current_user, RoleChecker
@@ -54,11 +59,22 @@ class SessionCreate(BaseModel):
     batch_count: int = 0                  # 0 = no batches, 2 = split into 2, etc.
     batch_names: Optional[List[str]] = [] # optional custom batch labels
     venue: Optional[str] = None           # physical session venue
+    geofence_enabled: bool = False        # require employees to be near the venue to mark attendance
 
 
 class AttendanceCodeSubmit(BaseModel):
     session_id: str
     code: str
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    accuracy: Optional[float] = None
+
+
+class VenueLocationSet(BaseModel):
+    venue: str
+    lat: float
+    lng: float
+    radius_m: int = 175
 
 
 # ── Helpers ──────────────────────────────────────────────────────
@@ -84,6 +100,40 @@ def _serialize(doc: dict) -> dict:
         else:
             out[k] = v
     return out
+
+
+def _haversine_distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Great-circle distance between two lat/lng points, in meters."""
+    r = 6371000  # Earth radius, meters
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    d_phi = math.radians(lat2 - lat1)
+    d_lambda = math.radians(lng2 - lng1)
+    a = math.sin(d_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def _evaluate_geofence(
+    radius_m: float,
+    lat: Optional[float],
+    lng: Optional[float],
+    accuracy: Optional[float],
+    venue_lat: float,
+    venue_lng: float,
+) -> dict:
+    """Decide whether a submitted GPS reading is within the venue's geofence.
+
+    Returns {"distance_m", "location_unverified", "within_radius"}. A reading
+    with no coordinates, or with accuracy worse than the radius (too imprecise
+    to trust either way), is marked unverified and passed through rather than
+    rejected — the host can review it manually instead of blocking attendance
+    on a bad GPS fix.
+    """
+    if lat is None or lng is None:
+        return {"distance_m": None, "location_unverified": True, "within_radius": True}
+    if accuracy is not None and accuracy > radius_m:
+        return {"distance_m": None, "location_unverified": True, "within_radius": True}
+    distance_m = _haversine_distance_m(lat, lng, venue_lat, venue_lng)
+    return {"distance_m": distance_m, "location_unverified": False, "within_radius": distance_m <= radius_m}
 
 
 def _is_session_expired(session: dict) -> bool:
@@ -131,7 +181,15 @@ async def _create_absent_records(db, session: dict, session_id_str: str):
             })
 
     if absent_docs:
-        await db.academy_attendance.insert_many(absent_docs)
+        try:
+            await db.academy_attendance.insert_many(absent_docs, ordered=False)
+        except BulkWriteError as e:
+            # A concurrent insert (e.g. the employee marking present at the same
+            # moment this runs) can race the existing_ids check above and trip
+            # the unique (session_id, user_id) index — that record is fine as-is.
+            non_dup = [err for err in e.details.get("writeErrors", []) if err.get("code") != 11000]
+            if non_dup:
+                raise
 
     present_count = len(existing_ids)
     total_count = len(all_employees)
@@ -194,14 +252,17 @@ async def create_session(
     if body.duration_minutes < 15 or body.duration_minutes > 480:
         raise HTTPException(status_code=400, detail="Duration must be between 15 and 480 minutes")
 
-    scheduled = None
-    if body.scheduled_date:
-        try:
-            date_str = body.scheduled_date.split("T")[0]
-            time_str = body.scheduled_time or "09:00"
-            scheduled = datetime.fromisoformat(f"{date_str}T{time_str}:00")
-        except Exception:
-            scheduled = now
+    # A missing/unparseable date must never silently fall back to "now" — that
+    # would make a session created "for 10PM" immediately live at creation time,
+    # regardless of the time the host actually picked.
+    if not body.scheduled_date:
+        raise HTTPException(status_code=400, detail="Scheduled date is required")
+    try:
+        date_str = body.scheduled_date.split("T")[0]
+        time_str = body.scheduled_time or "09:00"
+        scheduled = datetime.fromisoformat(f"{date_str}T{time_str}:00")
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid scheduled date or time")
     creator_role_check = admin.get("role", "admin")
     if scheduled and scheduled < now and creator_role_check != "admin":
         raise HTTPException(status_code=400, detail="Cannot schedule a session in the past")
@@ -217,18 +278,52 @@ async def create_session(
 
     # Check venue + time conflict
     venue_val = body.venue.strip() if body.venue else None
-    if scheduled and venue_val:
+
+    geofence_enabled = bool(body.geofence_enabled and venue_val and body.session_type == "physical")
+    dept_val = body.department
+    dept_lookup_needed = bool(dept_val and dept_val != "all")
+
+    # These three lookups are independent of each other — run them concurrently
+    # instead of paying for three sequential round-trips.
+    async def _lookup_venue_loc():
+        if not geofence_enabled:
+            return None
+        return await db.academy_venue_locations.find_one(
+            {"venue": {"$regex": f"^{re.escape(venue_val)}$", "$options": "i"}}
+        )
+
+    async def _lookup_conflict():
+        if not (scheduled and venue_val):
+            return None
         session_end = scheduled + timedelta(minutes=body.duration_minutes)
-        conflict = await db.academy_sessions.find_one({
+        return await db.academy_sessions.find_one({
             "venue": {"$regex": f"^{re.escape(venue_val)}$", "$options": "i"},
             "status": {"$nin": ["cancelled", "rejected"]},
             "scheduled_date": {"$lt": session_end, "$gte": scheduled - timedelta(minutes=body.duration_minutes)},
         })
-        if conflict:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Venue '{venue_val}' is already booked for '{conflict.get('title')}' at that time. Choose a different venue or time."
-            )
+
+    async def _lookup_dept():
+        if not dept_lookup_needed:
+            return None
+        return await db.departments.find_one(
+            {"name": {"$regex": f"^{re.escape(dept_val)}$", "$options": "i"}}, {"name": 1}
+        )
+
+    venue_loc, conflict, dept_match = await asyncio.gather(
+        _lookup_venue_loc(), _lookup_conflict(), _lookup_dept()
+    )
+
+    if geofence_enabled and not venue_loc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Location verification requires venue '{venue_val}' to have a saved location. Set it up first under Venue Locations.",
+        )
+
+    if scheduled and venue_val and conflict:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Venue '{venue_val}' is already booked for '{conflict.get('title')}' at that time. Choose a different venue or time."
+        )
 
     # Build batch info
     batches = []
@@ -240,13 +335,8 @@ async def create_session(
     is_admin_created = creator_role == "admin"
 
     # Resolve department to canonical DB name
-    dept_val = body.department
-    if dept_val and dept_val != "all":
-        dept_match = await db.departments.find_one(
-            {"name": {"$regex": f"^{re.escape(dept_val)}$", "$options": "i"}}, {"name": 1}
-        )
-        if dept_match:
-            dept_val = dept_match["name"]
+    if dept_lookup_needed and dept_match:
+        dept_val = dept_match["name"]
 
     doc = {
         "title": title,
@@ -257,7 +347,8 @@ async def create_session(
         "department": dept_val,
         "duration_minutes": body.duration_minutes,
         "venue": body.venue.strip() if body.venue else None,
-        "scheduled_date": scheduled or now,
+        "geofence_enabled": geofence_enabled,
+        "scheduled_date": scheduled,
         "scheduled_time": body.scheduled_time or "09:00",
         "created_by": str(admin["_id"]),
         "created_by_name": admin.get("full_name", "Admin"),
@@ -562,17 +653,20 @@ async def manual_mark_attendance(session_id: str, user_id: str, admin: dict = De
     if existing:
         return {"status": "already_marked"}
 
-    await db.academy_attendance.insert_one({
-        "session_id": session_id,
-        "session_title": session.get("title"),
-        "user_id": user_id,
-        "user_name": user.get("full_name"),
-        "user_email": user.get("email"),
-        "is_present": True,
-        "source": "manual",
-        "marked_by": str(admin["_id"]),
-        "marked_at": datetime.utcnow(),
-    })
+    try:
+        await db.academy_attendance.insert_one({
+            "session_id": session_id,
+            "session_title": session.get("title"),
+            "user_id": user_id,
+            "user_name": user.get("full_name"),
+            "user_email": user.get("email"),
+            "is_present": True,
+            "source": "manual",
+            "marked_by": str(admin["_id"]),
+            "marked_at": datetime.utcnow(),
+        })
+    except DuplicateKeyError:
+        return {"status": "already_marked"}
     return {"status": "marked", "user_name": user.get("full_name")}
 
 
@@ -581,6 +675,42 @@ def _is_session_owner(session: dict, user: dict) -> bool:
     if user.get("role") == "admin":
         return True
     return session.get("created_by") == str(user["_id"])
+
+
+# ── Venue Locations (for geofenced attendance) ───────────────────
+
+@router.get("/venue-locations")
+async def list_venue_locations(_: dict = Depends(require_admin)):
+    """List all venues that have a saved GPS location for geofencing."""
+    db = get_db()
+    docs = await db.academy_venue_locations.find().to_list(200)
+    return [_serialize(d) for d in docs]
+
+
+@router.post("/venue-locations")
+async def set_venue_location(body: VenueLocationSet, admin: dict = Depends(require_admin)):
+    """Save (or update) the GPS location + geofence radius for a named venue."""
+    venue = body.venue.strip()
+    if not venue:
+        raise HTTPException(status_code=400, detail="Venue name is required")
+    if body.radius_m < 20 or body.radius_m > 1000:
+        raise HTTPException(status_code=400, detail="Radius must be between 20 and 1000 meters")
+
+    db = get_db()
+    now = datetime.utcnow()
+    await db.academy_venue_locations.update_one(
+        {"venue": {"$regex": f"^{re.escape(venue)}$", "$options": "i"}},
+        {"$set": {
+            "venue": venue,
+            "lat": body.lat,
+            "lng": body.lng,
+            "radius_m": body.radius_m,
+            "updated_at": now,
+            "updated_by": admin.get("full_name", "Admin"),
+        }},
+        upsert=True,
+    )
+    return {"status": "success"}
 
 
 # ── Physical Attendance: Code Generation ─────────────────────────
@@ -898,10 +1028,21 @@ async def upload_teams_attendance(
 
         if attendance_docs or absent_docs:
             await db.academy_attendance.delete_many({"session_id": session_id, "source": {"$in": ["teams_excel", "auto_absent"]}})
+            # A record from another source (e.g. manual/code) may already exist for a
+            # matched user — ordered=False lets the rest of the batch insert past that
+            # single duplicate-key conflict instead of aborting.
             if attendance_docs:
-                await db.academy_attendance.insert_many(attendance_docs)
+                try:
+                    await db.academy_attendance.insert_many(attendance_docs, ordered=False)
+                except BulkWriteError as e:
+                    if any(err.get("code") != 11000 for err in e.details.get("writeErrors", [])):
+                        raise
             if absent_docs:
-                await db.academy_attendance.insert_many(absent_docs)
+                try:
+                    await db.academy_attendance.insert_many(absent_docs, ordered=False)
+                except BulkWriteError as e:
+                    if any(err.get("code") != 11000 for err in e.details.get("writeErrors", [])):
+                        raise
 
         total_roster = len(all_users)
         await db.academy_sessions.update_one(
@@ -1150,16 +1291,47 @@ async def employee_mark_attendance(
     if existing:
         return {"status": "already_marked", "message": "Your attendance is already recorded for this session."}
 
-    await db.academy_attendance.insert_one({
-        "session_id": body.session_id,
-        "session_title": session.get("title"),
-        "user_id": user_id,
-        "user_name": user.get("full_name"),
-        "user_email": user.get("email"),
-        "is_present": True,
-        "source": "code",
-        "marked_at": datetime.utcnow(),
-    })
+    # Geofence check — only enforced when the host enabled it for this session
+    location_unverified = False
+    distance_m = None
+    if session.get("geofence_enabled"):
+        venue_name = session.get("venue")
+        venue_loc = await db.academy_venue_locations.find_one(
+            {"venue": {"$regex": f"^{re.escape(venue_name)}$", "$options": "i"}}
+        ) if venue_name else None
+
+        if venue_loc:
+            radius = venue_loc.get("radius_m", 175)
+            geo = _evaluate_geofence(radius, body.lat, body.lng, body.accuracy, venue_loc["lat"], venue_loc["lng"])
+            distance_m = geo["distance_m"]
+            location_unverified = geo["location_unverified"]
+            if not geo["within_radius"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"You appear to be ~{int(distance_m)}m from {venue_name} (must be within {radius}m). Ask the host to mark you present if you're on-site.",
+                )
+        else:
+            location_unverified = True
+
+    try:
+        await db.academy_attendance.insert_one({
+            "session_id": body.session_id,
+            "session_title": session.get("title"),
+            "user_id": user_id,
+            "user_name": user.get("full_name"),
+            "user_email": user.get("email"),
+            "is_present": True,
+            "source": "code",
+            "marked_at": datetime.utcnow(),
+            "user_lat": body.lat,
+            "user_lng": body.lng,
+            "location_accuracy_m": body.accuracy,
+            "distance_m": distance_m,
+            "location_unverified": location_unverified,
+        })
+    except DuplicateKeyError:
+        # Two submissions raced the "already marked" check above — the other one won.
+        return {"status": "already_marked", "message": "Your attendance is already recorded for this session."}
 
     return {"status": "success", "message": "Attendance marked successfully!"}
 

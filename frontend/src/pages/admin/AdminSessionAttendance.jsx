@@ -153,7 +153,11 @@ export default function AdminSessionAttendance() {
                                   </div>
                                   <div style={{ flex: 1, minWidth: 0 }}>
                                     <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.user_name || '—'}</p>
-                                    <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>via {a.source || 'code'}</p>
+                                    <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                                      via {a.source || 'code'}
+                                      {a.distance_m != null && ` · ${Math.round(a.distance_m)}m from venue`}
+                                      {a.location_unverified && <span style={{ color: '#D97706' }}> · location unverified</span>}
+                                    </p>
                                   </div>
                                 </div>
                               ))}
