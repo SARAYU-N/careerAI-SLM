@@ -1,39 +1,97 @@
-version: '3.8'
-
-# Local development stack: live-reloads on source changes via the bind mount.
-# For production, use docker-compose.prod.yml instead (bakes code into the
-# image, runs multiple workers, no host ports on mongo/redis).
+# Feature-flagged stack — see README-docker.md for the full command reference.
+#
+#   docker-compose --profile core up -d    → mongodb + backend + frontend
+#   docker-compose --profile async up -d   → everything (adds redis + celery-worker)
+#   docker-compose up -d                   → core only; set COMPOSE_PROFILES=async
+#                                            in .env to make this start everything
+#
+# Feature routers (resume / interview / assessment / admin) are toggled via
+# ENABLE_* vars in .env — flip one to false and `docker-compose up -d backend`
+# to apply; no other service is touched. Gemini is an external HTTP API, so
+# there is no model container anywhere in this stack.
 services:
-  api:
-    build: .
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
     volumes:
-      - ./backend:/app
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    # Deliberately not published to the host. Uncomment for local DB tooling:
+    # ports:
+    #   - "27017:27017"
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
     environment:
-      - MONGODB_URL=mongodb://mongo:27017
-      - REDIS_URL=redis://redis:6379/0
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
-      - AGENT_OLLAMA_BASE_URL=${AGENT_OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      # Inside the compose network the DB host is the mongodb service — this
+      # wins over a .env value pointing at localhost from bare-metal dev.
+      MONGODB_URL: ${MONGODB_URL:-mongodb://mongodb:27017/career_platform}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      # Agent chat can reach an Ollama on the host machine; harmless if absent
+      # (the backend degrades gracefully and logs a warning).
+      AGENT_OLLAMA_BASE_URL: ${AGENT_OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+    volumes:
+      - uploads_data:/app/uploads
+      # sentence-transformers downloads its model on first use — cache it so
+      # restarts don't re-download.
+      - model_cache:/root/.cache
     ports:
       - "8000:8000"
     depends_on:
-      - mongo
-      - redis
+      mongodb:
+        condition: service_healthy
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
-  mongo:
-    image: mongo:latest
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
     ports:
-      - "27017:27017"
-    volumes:
-      - mongo_data:/data/db
+      - "3000:80"
+    depends_on:
+      - backend
 
+  # ── Optional async profile ────────────────────────────────────────────────
   redis:
-    image: redis:alpine
-    ports:
-      - "6379:6379"
+    image: redis:7-alpine
+    profiles: ["async"]
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  celery-worker:
+    build: ./backend
+    profiles: ["async"]
+    restart: unless-stopped
+    command: celery -A app.celery_app worker --loglevel=info
+    env_file: .env
+    environment:
+      MONGODB_URL: ${MONGODB_URL:-mongodb://mongodb:27017/career_platform}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
+    volumes:
+      - uploads_data:/app/uploads
+      - model_cache:/root/.cache
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   mongo_data:
+  redis_data:
+  uploads_data:
+  model_cache:

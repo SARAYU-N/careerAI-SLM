@@ -1,0 +1,19 @@
+# Secrets — never bake these into an image layer
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+**/__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Runtime data that belongs in a volume, not the image
+uploads/
+assessment_analytics.db
+
+# Not needed inside the image
+tests/
+*.md

@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Production stack: code baked into images (no bind mounts), multiple uvicorn
 # workers, nginx serves the built frontend and reverse-proxies /api, mongo
 # and redis are not exposed to the host. Run alongside a separately hosted
@@ -15,9 +13,9 @@ version: '3.8'
 # crash loop that never stabilizes (reproduced: UVICORN_WORKERS=4 with
 # API_CPU_LIMIT=2 crash-loops indefinitely; API_CPU_LIMIT=4 starts cleanly).
 services:
-  api:
+  backend:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${UVICORN_WORKERS:-4}
     env_file:
@@ -45,7 +43,7 @@ services:
     restart: unless-stopped
     mem_limit: 256m
     depends_on:
-      - api
+      - backend
 
   mongo:
     image: mongo:latest

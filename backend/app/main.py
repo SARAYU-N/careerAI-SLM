@@ -64,15 +64,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
+# Include routers.
+# The resume / interview / assessment / admin features are feature-flagged:
+# ENABLE_*=false means the router is never registered, so its routes 404 as if
+# the feature didn't exist. All other routers (auth, candidate, ...) are always on.
 app.include_router(auth.router)
-app.include_router(interview.router)
-app.include_router(resume.router)
-app.include_router(resume.api_router)
-app.include_router(assessment.router)
-app.include_router(admin.router)
+if os.getenv("ENABLE_INTERVIEW", "true").lower() == "true":
+    app.include_router(interview.router)
+if os.getenv("ENABLE_RESUME", "true").lower() == "true":
+    app.include_router(resume.router)
+    app.include_router(resume.api_router)
+if os.getenv("ENABLE_ASSESSMENT", "true").lower() == "true":
+    app.include_router(assessment.router)
+if os.getenv("ENABLE_ADMIN", "true").lower() == "true":
+    app.include_router(admin.router)
+    app.include_router(admin_exams.router)
 app.include_router(candidate.router)
-app.include_router(admin_exams.router)
 app.include_router(notifications.router)
 app.include_router(jd_admin_router)
 app.include_router(jd_candidate_router)
