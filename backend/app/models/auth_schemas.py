@@ -41,6 +41,7 @@ class TokenResponse(BaseModel):
     email: str
     full_name: str
     role: str
+    must_change_password: bool = False
 
 
 class UserResponse(BaseModel):
@@ -60,7 +61,7 @@ class UserResponse(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
-    """Change password request"""
+    """Change password with current password (legacy / admin self-service)."""
     current_password: str
     new_password: str = Field(..., min_length=8)
     
@@ -69,3 +70,27 @@ class ChangePasswordRequest(BaseModel):
             "current_password": "oldpassword123",
             "new_password": "newpassword123"
         }
+
+
+class ForgotPasswordRequest(BaseModel):
+    """Request an email OTP for password reset (unauthenticated)."""
+    email: EmailStr
+
+
+class PasswordOtpRequest(BaseModel):
+    """Request an email OTP while authenticated (change-password flow)."""
+    purpose: str = Field(default="password_change", pattern="^(password_change|password_reset)$")
+
+
+class ResetPasswordWithOtpRequest(BaseModel):
+    """Complete password reset / first-time change using email OTP."""
+    email: EmailStr
+    otp: str = Field(..., min_length=6, max_length=8)
+    new_password: str = Field(..., min_length=8)
+
+
+class ChangePasswordWithOtpRequest(BaseModel):
+    """Authenticated password change verified by email OTP."""
+    otp: str = Field(..., min_length=6, max_length=8)
+    new_password: str = Field(..., min_length=8)
+    current_password: Optional[str] = None

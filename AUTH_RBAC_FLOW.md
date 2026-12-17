@@ -516,9 +516,9 @@ await users_collection.create_index([("role", 1), ("status", 1)])    # bench mon
 ```json
 {
   "_id": "ObjectId(6657abc...)",
-  "email": "abhilash@example.com",
+  "email": "maintainer@example.com",
   "password": "$2b$12$aBcDeFgH...",    // bcrypt hash — never stored as plaintext
-  "full_name": "Abhilash Thota",
+  "full_name": "Sarayu Thota",
   "role": "candidate",
   "is_active": true,
   "is_verified": false,

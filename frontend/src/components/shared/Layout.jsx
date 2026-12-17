@@ -26,7 +26,7 @@ const PAGE_TITLES = {
 };
 
 /* Routes that render WITHOUT the sidebar / topbar shell */
-const FULLSCREEN_ROUTES = ['/login', '/register', '/interview/session'];
+const FULLSCREEN_ROUTES = ['/login', '/register', '/forgot-password', '/change-password', '/interview/session'];
 
 export default function Layout({ children }) {
   const location = useLocation();

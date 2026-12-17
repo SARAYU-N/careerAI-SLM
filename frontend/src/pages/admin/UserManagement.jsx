@@ -50,7 +50,7 @@ function CreateUserModal({ onClose, onCreated }) {
         ...(form.batch?.trim() ? { batch: form.batch.trim() } : {}),
       };
       await axios.post('/api/admin/users', payload);
-      toast.success(`Account created for ${form.email}`);
+      toast.success(`Account created for ${form.email}. They must change password via email OTP on first login.`);
       onCreated();
       onClose();
     } catch (err) {
@@ -85,13 +85,13 @@ function CreateUserModal({ onClose, onCreated }) {
           {/* Email */}
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>Email *</label>
-            <input className="pf-input" type="email" placeholder="priya@example.com" value={form.email}
+            <input className="pf-input" type="email" placeholder="name@example.com" value={form.email}
               onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
           </div>
 
           {/* Password */}
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>Password * (min 8 chars)</label>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>Temp password * (min 8 chars)</label>
             <div style={{ position: 'relative' }}>
               <input className="pf-input" type={showPwd ? 'text' : 'password'} placeholder="••••••••" value={form.password}
                 style={{ paddingRight: 40 }}
@@ -101,6 +101,9 @@ function CreateUserModal({ onClose, onCreated }) {
                 {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
               </button>
             </div>
+            <p style={{ marginTop: 6, fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>
+              User must verify a CompanyXYZ email OTP and set a new password on first login.
+            </p>
           </div>
 
           {/* Role */}

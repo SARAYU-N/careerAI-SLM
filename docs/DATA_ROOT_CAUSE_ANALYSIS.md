@@ -51,7 +51,7 @@ User profiles load correctly but show no analysis history, no interview history,
 ```
 users (6 docs):
   _id: ObjectId  (24-char hex, created 2026-05-30 18:24)
-  email: "abhilash@example.com"
+  email: "maintainer@example.com"
   role: "candidate"
   is_active: true
   created_at: ISODate
@@ -59,7 +59,7 @@ users (6 docs):
 resumes (7 docs):
   _id: ObjectId
   user_id: string (24-char hex matching current user _id)
-  original_filename: "abhilash_resume_ (1).pdf"
+  original_filename: "Sarayu_resume_ (1).pdf"
   file_path: "uploads/resumes/..."  (file exists on disk)
   skills: []
   uploaded_at: ISODate
@@ -93,7 +93,7 @@ AdminService.get_user_full_profile(user_id: str)
   7. db.notifications.find({"user_id": user_id})         → returns [] (new user IDs have no notifications)
 ```
 
-### Query simulation results for `abhilash@example.com` (id=`6a1b2b4f4faa42812e84bd2a`)
+### Query simulation results for `maintainer@example.com` (id=`6a1b2b4f4faa42812e84bd2a`)
 
 | Query | Result | Reason |
 |---|---|---|
@@ -185,7 +185,7 @@ These collections are not just missing data for the current users — they conta
    - All 7 original user accounts DELETED
 
 2026-05-30 18:24  6 new accounts created within 2 seconds (6a1b2b...)
-                  emails: admin@example.com, abhilash, shivani,
+                  emails: admin@example.com, Sarayu, shivani,
                           anagha, haripriya, sanjit
 
 2026-05-30 onward New resumes uploaded (7 resumes — match new user IDs)

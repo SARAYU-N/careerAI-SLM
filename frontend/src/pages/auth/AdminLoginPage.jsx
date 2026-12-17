@@ -68,7 +68,11 @@ export default function AdminLoginPage() {
         setLoading(false);
         return;
       }
-      navigate('/admin');
+      if (result.must_change_password) {
+        navigate('/change-password', { replace: true });
+      } else {
+        navigate('/admin');
+      }
     } else {
       setError(result.error || 'Login failed');
     }
@@ -93,21 +97,38 @@ export default function AdminLoginPage() {
 
         <div style={{ position: 'relative', zIndex: 2 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 48 }}>
-            <div style={{
-              borderRadius: 'var(--radius-md)',
-              width: 40, height: 40,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }} className="dm-keep-white">
-              <img src="/relanto-logo.png" alt="Relanto" style={{ width: 28, height: 28, objectFit: 'contain', display: 'block' }} />
+              <img
+                src="/careerai-logo.png"
+                alt="CareerAI"
+                style={{
+                  width: 44,
+                  height: 44,
+                  objectFit: 'contain',
+                  flexShrink: 0,
+                }}
+              />
+              <div>
+                <span style={{
+                  fontFamily: 'var(--font-display)',
+                  fontWeight: 700,
+                  fontSize: 22,
+                  color: '#FAFAFA',
+                  letterSpacing: '-0.03em',
+                }}>
+                  CareerAI
+                </span>
+                <p style={{
+                  fontSize: 10,
+                  color: 'rgba(255,255,255,0.30)',
+                  marginTop: 1,
+                  letterSpacing: '0.06em',
+                  textTransform: 'uppercase',
+                  fontWeight: 500,
+                }}>
+                  Admin Portal
+                </p>
+              </div>
             </div>
-            <div>
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, color: '#FAFAFA', letterSpacing: '-0.02em' }}>
-                Talent Orbit
-              </span>
-              <p style={{ fontSize: 10, color: 'rgba(255,255,255,0.30)', marginTop: 1, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 500 }}>Admin Portal</p>
-            </div>
-          </div>
 
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: '#FAFAFA', lineHeight: 1.15, marginBottom: 12, letterSpacing: '-0.035em' }}>
             Administration Panel

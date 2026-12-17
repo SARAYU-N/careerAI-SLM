@@ -98,9 +98,7 @@ export default function Navigation() {
       display: 'flex',
       flexDirection: 'column',
       transition: 'background 0.3s ease',
-    }}>
-
-      {/* ── Logo area ── */}
+    }}>      {/* Logo area */}
       <div style={{
         height: 60,
         display: 'flex',
@@ -109,21 +107,27 @@ export default function Navigation() {
         borderBottom: '1px solid var(--border)',
         flexShrink: 0,
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', cursor: 'pointer' }}
-          onClick={() => navigate('/')}>
-          <img src="/relanto-logo.png" alt="Relanto" style={{ width: 32, height: 32, objectFit: 'contain', flexShrink: 0 }} />
+        <div
+          style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', cursor: 'pointer' }}
+          onClick={() => navigate('/')}
+        >
+          <img
+            src="/careerai-logo.png"
+            alt="CareerAI"
+            style={{ width: 32, height: 32, objectFit: 'contain', flexShrink: 0 }}
+          />
           <span style={{
             fontFamily: 'var(--font-display)',
-            fontWeight: 600, fontSize: 16,
+            fontWeight: 600,
+            fontSize: 16,
             color: 'var(--text-primary)',
             letterSpacing: '-0.01em',
           }}>
-            Talent Orbit
+            CareerAI
           </span>
         </div>
       </div>
-
-      {/* ── Nav sections ── */}
+{/* ── Nav sections ── */}
       <nav style={{
         flex: 1,
         overflowY: 'auto',

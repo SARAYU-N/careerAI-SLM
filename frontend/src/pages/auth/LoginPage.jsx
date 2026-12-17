@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Mail, Lock, AlertCircle, Loader2, Eye, EyeOff, ArrowRight, Shield, Brain, Mic } from 'lucide-react';
+import { Lock, AlertCircle, Loader2, Eye, EyeOff, ArrowRight, Shield, Brain, Mic } from 'lucide-react';
+import MicrosoftLogo from '../../components/auth/MicrosoftLogo';
 
 const features = [
   { icon: Brain,  text: "AI-powered resume analysis & skill gap detection" },
@@ -60,7 +61,15 @@ export const LoginPage = () => {
     setLoading(true);
     const result = await login(email, password);
     if (result.success) {
-      navigate(result.role === 'admin' ? '/admin' : '/dashboard');
+      if (result.must_change_password) {
+        navigate('/change-password', { replace: true });
+      } else if (result.role === 'admin') {
+        navigate('/admin');
+      } else if (result.role === 'manager') {
+        navigate('/admin/manager');
+      } else {
+        navigate('/dashboard');
+      }
     } else {
       setError(result.error || 'Login failed');
     }
@@ -88,21 +97,26 @@ export const LoginPage = () => {
 
         <div style={{ position: 'relative', zIndex: 2 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 48 }}>
-            <div style={{
-              borderRadius: 'var(--radius-md)',
-              width: 40, height: 40,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }} className="dm-keep-white">
-              <img src="/relanto-logo.png" alt="Relanto" style={{ width: 28, height: 28, objectFit: 'contain', display: 'block' }} />
-            </div>
-            <div>
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, color: '#FAFAFA', letterSpacing: '-0.02em' }}>
-                Talent Orbit
-              </span>
-              <p style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', marginTop: 1, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 500 }}>by Relanto</p>
-            </div>
-          </div>
+            <img
+              src="/careerai-logo.png"
+              alt="CareerAI"
+              style={{
+                width: 44,
+                height: 44,
+                objectFit: 'contain',
+                flexShrink: 0,
+              }}
+            />
+            <span style={{
+              fontFamily: 'var(--font-display)',
+              fontWeight: 700,
+              fontSize: 22,
+              color: '#FAFAFA',
+              letterSpacing: '-0.03em',
+            }}>
+            CareerAI
+          </span>
+        </div>
 
           <p style={{ fontSize: 10, color: '#3B82F6', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>
             Workforce Intelligence Platform
@@ -149,9 +163,19 @@ export const LoginPage = () => {
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6, letterSpacing: '-0.03em' }}>
               Welcome back
             </h2>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', letterSpacing: '-0.006em' }}>
-              Sign in to continue your journey.
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', letterSpacing: '-0.006em', marginBottom: 14 }}>
+              Sign in to your CareerAI account.
             </p>
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+              padding: '6px 10px', borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border-md)', background: 'var(--bg-surface-2)',
+            }}>
+              <MicrosoftLogo size={16} />
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>
+                Secured with Microsoft
+              </span>
+            </div>
           </div>
 
           {error && (
@@ -174,7 +198,9 @@ export const LoginPage = () => {
                 Email Address
               </label>
               <div style={{ position: 'relative' }}>
-                <Mail size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+                <span style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', display: 'flex', pointerEvents: 'none' }}>
+                  <MicrosoftLogo size={14} />
+                </span>
                 <input id="login-email" type="email"
                   value={email} onChange={e => setEmail(e.target.value)}
                   placeholder="you@example.com" disabled={loading}
@@ -185,8 +211,11 @@ export const LoginPage = () => {
             </div>
 
             <div>
-              <div style={{ marginBottom: 5 }}>
+              <div style={{ marginBottom: 5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>Password</label>
+                <Link to="/forgot-password" style={{ fontSize: 12, color: 'var(--accent)', textDecoration: 'none' }}>
+                  Forgot password?
+                </Link>
               </div>
               <div style={{ position: 'relative' }}>
                 <Lock size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />

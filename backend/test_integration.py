@@ -46,7 +46,7 @@ def main():
     # 2. Authenticate against MongoDB (Login)
     print_section("2. Authenticating User (Querying MongoDB)")
     login_credentials = {
-        "email": "abhilash@example.com",
+        "email": "Thota.maintainer@example.com",
         "password": "password123"
     }
     status, body = make_request(f"{BASE_URL}/api/auth/login", method="POST", data=login_credentials)

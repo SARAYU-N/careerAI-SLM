@@ -12,12 +12,21 @@ from app.models.auth_schemas import (
     LoginRequest,
     TokenResponse,
     ChangePasswordRequest,
+    ForgotPasswordRequest,
+    PasswordOtpRequest,
+    ResetPasswordWithOtpRequest,
+    ChangePasswordWithOtpRequest,
 )
+from app.services.email_service import send_otp_email, email_dev_mode
+from app.services.otp_service import create_and_store_otp, verify_otp
 from bson import ObjectId
 from datetime import datetime
 import logging
 
 logger = logging.getLogger(__name__)
+
+OTP_PURPOSE_RESET = "password_reset"
+OTP_PURPOSE_CHANGE = "password_change"
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 # auto_error=False so a missing/malformed Authorization header raises 401 (Unauthorized)
@@ -206,8 +215,9 @@ async def login(request: LoginRequest):
     )
 
     access_token = create_access_token(user_id, user["email"], role)
+    must_change = bool(user.get("must_change_password", False))
 
-    logger.info(f"User logged in: {email}")
+    logger.info(f"User logged in: {email} must_change_password={must_change}")
 
     return TokenResponse(
         access_token=access_token,
@@ -215,6 +225,7 @@ async def login(request: LoginRequest):
         email=user["email"],
         full_name=user["full_name"],
         role=role,
+        must_change_password=must_change,
     )
 
 
@@ -231,6 +242,7 @@ async def get_current_user_profile(
         "role": current_user.get("role", "candidate"),
         "is_active": current_user.get("is_active", True),
         "is_verified": current_user.get("is_verified", False),
+        "must_change_password": bool(current_user.get("must_change_password", False)),
         "employee_id": current_user.get("employee_id"),
         "department_id": current_user.get("department_id"),
         "manager_id": current_user.get("manager_id"),
@@ -240,6 +252,157 @@ async def get_current_user_profile(
     }
 
 
+# ==================== EMAIL OTP PASSWORD FLOWS ====================
+
+def _generic_otp_sent_response(email: str, send_result: dict) -> dict:
+    payload = {
+        "message": "If an account exists for that email, a verification code has been sent.",
+        "email": email,
+        "expires_in_minutes": 10,
+    }
+    # Only expose OTP in local/dev mode so QA can test without Graph.
+    if email_dev_mode() and send_result.get("dev_otp"):
+        payload["dev_otp"] = send_result["dev_otp"]
+        payload["mode"] = "dev"
+    return payload
+
+
+async def _send_otp_for_email(email: str, purpose: str) -> dict:
+    otp = await create_and_store_otp(email, purpose)
+    purpose_label = "password reset" if purpose == OTP_PURPOSE_RESET else "password change"
+    try:
+        result = await send_otp_email(email, otp, purpose=purpose_label)
+    except Exception as exc:
+        logger.error("Failed to send OTP email to %s: %s", email, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to send verification email right now. Please try again later.",
+        ) from exc
+    if email_dev_mode():
+        result["dev_otp"] = otp
+    return result
+
+
+@router.post("/forgot-password")
+async def forgot_password(request: ForgotPasswordRequest):
+    """
+    Unauthenticated: send a password-reset OTP to the user's CompanyXYZ mailbox.
+    Always returns a generic success message to avoid email enumeration.
+    """
+    email = request.email.strip().lower()
+    db = get_db()
+    user = await db["users"].find_one({"email": email, "is_active": True})
+
+    if not user:
+        # Same shape as success — do not reveal whether the account exists.
+        return {
+            "message": "If an account exists for that email, a verification code has been sent.",
+            "email": email,
+            "expires_in_minutes": 10,
+        }
+
+    try:
+        send_result = await _send_otp_for_email(email, OTP_PURPOSE_RESET)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+
+    return _generic_otp_sent_response(email, send_result)
+
+
+@router.post("/reset-password")
+async def reset_password_with_otp(request: ResetPasswordWithOtpRequest):
+    """Unauthenticated: verify OTP and set a new password."""
+    email = request.email.strip().lower()
+    db = get_db()
+    user = await db["users"].find_one({"email": email})
+    if not user or not user.get("is_active", True):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid email or verification code.")
+
+    try:
+        await verify_otp(email, request.otp, OTP_PURPOSE_RESET, consume=True)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    await db["users"].update_one(
+        {"_id": user["_id"]},
+        {
+            "$set": {
+                "password": hash_password(request.new_password),
+                "must_change_password": False,
+                "updated_at": datetime.utcnow(),
+            }
+        },
+    )
+    logger.info("Password reset via OTP: %s", email)
+    return {"message": "Password updated successfully. You can sign in with your new password."}
+
+
+@router.post("/password-otp")
+async def request_password_otp(
+    request: PasswordOtpRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Authenticated: send OTP to the logged-in user's email for password change."""
+    email = current_user["email"].strip().lower()
+    # First-time forced change and voluntary change both use password_change purpose.
+    _ = request.purpose
+
+    try:
+        send_result = await _send_otp_for_email(email, OTP_PURPOSE_CHANGE)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+
+    payload = {
+        "message": f"A verification code was sent to {email}.",
+        "email": email,
+        "expires_in_minutes": 10,
+    }
+    if email_dev_mode() and send_result.get("dev_otp"):
+        payload["dev_otp"] = send_result["dev_otp"]
+        payload["mode"] = "dev"
+    return payload
+
+
+@router.post("/change-password-otp")
+async def change_password_with_otp(
+    request: ChangePasswordWithOtpRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    Authenticated password change verified by email OTP.
+    If must_change_password is false and current_password is provided, it is checked.
+    For first-time forced change, current_password is optional (user already logged in).
+    """
+    db = get_db()
+    email = current_user["email"].strip().lower()
+    must_change = bool(current_user.get("must_change_password", False))
+
+    if not must_change and request.current_password:
+        if not verify_password(request.current_password, current_user["password"]):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Current password is incorrect",
+            )
+
+    try:
+        await verify_otp(email, request.otp, OTP_PURPOSE_CHANGE, consume=True)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    await db["users"].update_one(
+        {"_id": current_user["_id"]},
+        {
+            "$set": {
+                "password": hash_password(request.new_password),
+                "must_change_password": False,
+                "updated_at": datetime.utcnow(),
+            }
+        },
+    )
+    logger.info("Password changed via OTP: %s", email)
+    return {"message": "Password changed successfully", "must_change_password": False}
+
+
 # ==================== CHANGE PASSWORD ====================
 
 @router.post("/change-password")
@@ -247,6 +410,16 @@ async def change_password(
     request: ChangePasswordRequest,
     current_user: dict = Depends(get_current_user),
 ):
+    """
+    Legacy change-password (current password only).
+    Blocked when must_change_password is set — use the OTP flow instead.
+    """
+    if current_user.get("must_change_password"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email verification is required. Request a code and use /change-password-otp.",
+        )
+
     db = get_db()
 
     if not verify_password(request.current_password, current_user["password"]):
@@ -262,6 +435,7 @@ async def change_password(
         {
             "$set": {
                 "password": hashed_new_password,
+                "must_change_password": False,
                 "updated_at": datetime.utcnow(),
             }
         },

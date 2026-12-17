@@ -9,6 +9,7 @@ Run once from the backend/ directory:
 """
 import asyncio
 import os
+import secrets
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -21,14 +22,19 @@ MONGODB_URL = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
 DB_NAME     = os.getenv("MONGODB_DB_NAME", "ai_career_platform")
 
 REQUIRED_ACCOUNTS = [
-    {"email": "admin@example.com",     "full_name": "Admin User",    "role": "admin",     "password": "password123"},
-    {"email": "abhilash@example.com",  "full_name": "Abhilash Thota","role": "candidate", "password": "password123"},
-    {"email": "shivani@example.com",   "full_name": "Shivani Marri", "role": "candidate", "password": "password123"},
-    {"email": "anagha@example.com",    "full_name": "Anagha Tantry", "role": "candidate", "password": "password123"},
-    {"email": "haripriya@example.com", "full_name": "Hari Priya M",  "role": "candidate", "password": "password123"},
-    {"email": "sanjit@example.com",    "full_name": "Sanjit Teja T", "role": "candidate", "password": "password123"},
-    {"email": "manish@example.com",    "full_name": "Manish Reddy B","role": "candidate", "password": "password123"},
+    {"email": "admin@example.com",              "full_name": "Admin User",     "role": "admin",     "password": "password123"},
+    {"email": "Thota.maintainer@example.com",      "full_name": "Sarayu Thota", "role": "candidate"},
+    {"email": "Shivani.M@example.com",           "full_name": "Shivani Marri",  "role": "candidate"},
+    {"email": "Anagha.Tantry@example.com",       "full_name": "Anagha Tantry",  "role": "candidate"},
+    {"email": "HariPriya.M@example.com",         "full_name": "Hari Priya M",   "role": "candidate"},
+    {"email": "Sanjit.Tummalapalli@example.com", "full_name": "Sanjit Teja T",  "role": "candidate"},
+    {"email": "manish.Bowrampet@example.com",    "full_name": "Manish Reddy B", "role": "candidate"},
 ]
+
+
+def _temp_password(length: int = 12) -> str:
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%"
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 COLLECTIONS_TO_WIPE = [
     "users", "resumes", "analysis_results", "job_descriptions",
@@ -62,23 +68,28 @@ async def main():
         else:
             print(f"    {col}: already empty")
 
-    # ── 2. Create the 6 required accounts ────────────────────────────────────
+    # ── 2. Create required accounts ───────────────────────────────────────────
     print("\n[USER]  Creating required accounts…")
+    issued = []
     for acc in REQUIRED_ACCOUNTS:
+        is_admin = acc["role"] == "admin"
+        plain = acc.get("password") or _temp_password()
         doc = {
-            "email":      acc["email"],
-            "password":   _hash(acc["password"]),
+            "email":      acc["email"].lower(),
+            "password":   _hash(plain),
             "full_name":  acc["full_name"],
             "role":       acc["role"],
             "is_active":  True,
             "is_verified": True,
+            "must_change_password": not is_admin,
             "skills":     [],
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow(),
             "last_login": None,
         }
         await db["users"].insert_one(doc)
-        print(f"    [OK]  {acc['email']}  ({acc['role']})")
+        issued.append({"email": acc["email"].lower(), "password": plain, "role": acc["role"]})
+        print(f"    [OK]  {acc['email'].lower()}  ({acc['role']})")
 
     # ── 3. Summary ────────────────────────────────────────────────────────────
     total     = await db["users"].count_documents({})
@@ -89,9 +100,9 @@ async def main():
     print(f"    Admins      : {admins}")
     print(f"    Candidates  : {candidates}")
     print("\n[OK]  Done — database is clean and seeded.\n")
-    print("Credentials (all passwords: password123):")
-    for acc in REQUIRED_ACCOUNTS:
-        print(f"  {acc['role']:10}  {acc['email']}")
+    print("Temporary credentials (candidates must change via email OTP on first login):")
+    for cred in issued:
+        print(f"  {cred['role']:10}  {cred['email']:40}  {cred['password']}")
 
     client.close()
 

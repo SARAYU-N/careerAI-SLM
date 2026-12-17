@@ -1,8 +1,8 @@
 """
-generate_pptx.py — Generates CareerAI for Relanto presentation as a .pptx file.
+generate_pptx.py — Generates CareerAI for CompanyXYZ presentation as a .pptx file.
 Run from the project root:
     python generate_pptx.py
-Output: CareerAI_Relanto_Presentation.pptx
+Output: CareerAI_CompanyXYZ_Presentation.pptx
 """
 
 from pptx import Presentation
@@ -868,10 +868,10 @@ def make_slide7():
 
     models = [
         ("🏢 Internal Enterprise Tool",
-         "Deploy on internal infrastructure or private cloud. Single-tenant, full data ownership. Best for Relanto-internal workforce management. Lowest compliance risk.",
+         "Deploy on internal infrastructure or private cloud. Single-tenant, full data ownership. Best for CompanyXYZ-internal workforce management. Lowest compliance risk.",
          GREEN_100, RGBColor(0xBB,0xF7,0xD0), GREEN_600),
         ("☁️ Internal SaaS Product",
-         "Multi-tenant SaaS for Relanto clients and partner organisations. Revenue potential through per-seat or usage-based pricing. Requires hardening and compliance.",
+         "Multi-tenant SaaS for CompanyXYZ clients and partner organisations. Revenue potential through per-seat or usage-based pricing. Requires hardening and compliance.",
          BLUE_50, BLUE_100, BLUE_700),
         ("🔌 API-First Integration",
          "Expose readiness scores, skill profiles, and analytics as APIs for integration into existing HR and project management tools.",
@@ -909,7 +909,7 @@ def make_slide7():
                 '"CareerAI transforms workforce readiness from manual tracking into intelligent, continuous learning."',
                 font_size=11, bold=False, color=WHITE, align=PP_ALIGN.CENTER)
     add_textbox(slide, RX + Inches(0.20), my + Inches(0.56), RW - Inches(0.40), Inches(0.18),
-                "CareerAI for Relanto — Internal Platform",
+                "CareerAI for CompanyXYZ — Internal Platform",
                 font_size=8, color=RGBColor(0xBF,0xD7,0xFF), align=PP_ALIGN.CENTER)
 
 
@@ -932,6 +932,6 @@ make_slide6()
 print("Building slide 7 — Future Potential & Conclusion …")
 make_slide7()
 
-OUTPUT = "CareerAI_Relanto_Presentation.pptx"
+OUTPUT = "CareerAI_CompanyXYZ_Presentation.pptx"
 prs.save(OUTPUT)
 print(f"\n✓ Saved → {OUTPUT}")

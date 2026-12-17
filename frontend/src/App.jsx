@@ -5,9 +5,11 @@ import { Toaster } from "sonner";
 import Layout from "./components/shared/Layout";
 
 // Auth pages
-import LoginPage      from "./pages/auth/LoginPage";
-import AdminLoginPage from "./pages/auth/AdminLoginPage";
-import ProfilePage    from "./pages/auth/ProfilePage";
+import LoginPage           from "./pages/auth/LoginPage";
+import AdminLoginPage      from "./pages/auth/AdminLoginPage";
+import ProfilePage         from "./pages/auth/ProfilePage";
+import ForgotPasswordPage  from "./pages/auth/ForgotPasswordPage";
+import ChangePasswordPage  from "./pages/auth/ChangePasswordPage";
 
 // Interview pages
 import InterviewSetup   from "./pages/interview/InterviewSetup";
@@ -74,6 +76,7 @@ const CandidateRoute = ({ children }) => {
   const { isAuthenticated, user, loading } = useAuth();
   if (loading) return <Spinner />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (user?.must_change_password) return <Navigate to="/change-password" replace />;
   if (user?.role === "admin") return <Navigate to="/admin" replace />;
   if (user?.role === "manager") return <Navigate to="/admin/manager" replace />;
   return children;
@@ -84,6 +87,7 @@ const AdminRoute = ({ children }) => {
   const { isAuthenticated, user, loading } = useAuth();
   if (loading) return <Spinner />;
   if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
+  if (user?.must_change_password) return <Navigate to="/change-password" replace />;
   if (user?.role !== "admin") return <Navigate to="/dashboard" replace />;
   return children;
 };
@@ -93,6 +97,7 @@ const ManagerRoute = ({ children }) => {
   const { isAuthenticated, user, loading } = useAuth();
   if (loading) return <Spinner />;
   if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
+  if (user?.must_change_password) return <Navigate to="/change-password" replace />;
   if (user?.role !== "admin" && user?.role !== "manager") return <Navigate to="/dashboard" replace />;
   return children;
 };
@@ -102,10 +107,19 @@ const PublicRoute = ({ children }) => {
   const { isAuthenticated, user, loading } = useAuth();
   if (loading) return <Spinner />;
   if (isAuthenticated) {
+    if (user?.must_change_password) return <Navigate to="/change-password" replace />;
     if (user?.role === "admin") return <Navigate to="/admin" replace />;
     if (user?.role === "manager") return <Navigate to="/admin/manager" replace />;
     return <Navigate to="/dashboard" replace />;
   }
+  return children;
+};
+
+/* ── Authenticated route for change-password (allowed even when must_change) ── */
+const AuthOnlyRoute = ({ children }) => {
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return <Spinner />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
   return children;
 };
 
@@ -118,6 +132,7 @@ function AppContent() {
             <Routes>
               {/* ── Admin routes (AdminLayout is internal to each page) ── */}
               <Route path="/admin/login"             element={<PublicRoute><AdminLoginPage /></PublicRoute>} />
+              <Route path="/change-password"         element={<AuthOnlyRoute><ChangePasswordPage /></AuthOnlyRoute>} />
               <Route path="/admin"                   element={<AdminRoute><AdminDashboard /></AdminRoute>} />
               <Route path="/admin/users"             element={<AdminRoute><UserManagement /></AdminRoute>} />
               <Route path="/admin/users/:userId"     element={<AdminRoute><AdminUserProfile /></AdminRoute>} />
@@ -144,6 +159,7 @@ function AppContent() {
                   <Routes>
                     {/* Public auth */}
                     <Route path="/login"  element={<PublicRoute><LoginPage /></PublicRoute>} />
+                    <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
 
                     {/* Landing — requires login */}
                     <Route path="/" element={<CandidateRoute><Home /></CandidateRoute>} />

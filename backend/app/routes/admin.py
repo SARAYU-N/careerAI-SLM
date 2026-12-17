@@ -295,6 +295,8 @@ async def create_user(
             "role": role,
             "is_active": True,
             "is_verified": True,
+            # New accounts must verify password change via email OTP on first login
+            "must_change_password": True,
             "skills": [],
             "employee_id": employee_id,
             "department_id": department_id,
@@ -345,7 +347,13 @@ async def reset_user_password(
 
     result = await db["users"].update_one(
         {"_id": oid},
-        {"$set": {"password": hash_password(request.new_password), "updated_at": datetime.utcnow()}},
+        {
+            "$set": {
+                "password": hash_password(request.new_password),
+                "must_change_password": True,
+                "updated_at": datetime.utcnow(),
+            }
+        },
     )
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
@@ -355,9 +363,9 @@ async def reset_user_password(
         action="RESET_PASSWORD",
         target_id=user_id,
         target_type="USER",
-        details={"reset_at": datetime.utcnow().isoformat()},
+        details={"reset_at": datetime.utcnow().isoformat(), "must_change_password": True},
     )
-    return {"message": "Password reset successfully"}
+    return {"message": "Password reset successfully. User must change it on next login."}
 
 
 @router.delete("/users/{user_id}")

@@ -3,7 +3,7 @@ import sys, os, json, time, re
 
 sys.path.insert(0, ".")
 os.environ.setdefault("MONGODB_URL", "mongodb://localhost:27017")
-os.environ.setdefault("GEMINI_API_KEY", "AIzaSyA1HuZiv4edkssjOvVKIqV17DJfXnBNrGU")
+
 os.environ.setdefault("GEMINI_MODEL", "gemini-1.5-flash")
 
 from app.services.ai.qwen_provider import QwenProvider

@@ -1,4 +1,4 @@
-# CareerAI for Relanto — Complete Project Guide
+# CareerAI for CompanyXYZ — Complete Project Guide
 
 > Study guide for demo and interview preparation.
 > All function names, file names, routes, and collections in this document are real and verified from the codebase.
@@ -41,7 +41,7 @@
 
 ### Purpose
 
-CareerAI for Relanto is an enterprise workforce intelligence platform that helps organizations manage employee career readiness, skill development, and project deployment. It combines AI-powered tools — resume analysis, mock interviews, adaptive assessments — with an operational layer for admins and managers to track, assign, and optimize their workforce.
+CareerAI for CompanyXYZ is an enterprise workforce intelligence platform that helps organizations manage employee career readiness, skill development, and project deployment. It combines AI-powered tools — resume analysis, mock interviews, adaptive assessments — with an operational layer for admins and managers to track, assign, and optimize their workforce.
 
 ### Business Problem Solved
 

@@ -4,7 +4,7 @@ We have successfully migrated the platform from a global `AI_PROVIDER` configura
 
 ## 1. Files Modified
 
-### [ai_gateway.py](file:///c:/Users/Relanto/Desktop/Personal_projects/careerAI-SLM/backend/app/services/ai_gateway.py)
+### [ai_gateway.py](backend/app/services/ai_gateway.py)
 * Added a dynamic feature-level routing mapping under `generate_content` (async) and `generate_content_sync` (sync).
 * Extracted and mapped the system-wide gateway `task_type` values to precise features.
 * Added structured log outputs (`[AI_ROUTER]`) displaying both the current feature name and selected target provider.

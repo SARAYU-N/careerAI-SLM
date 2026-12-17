@@ -1,7 +1,7 @@
-# Relanto — Academy LMS | Complete Demo Presentation Guide
+# CompanyXYZ — Academy LMS | Complete Demo Presentation Guide
 
-> **Tool Name:** Relanto - Academy LMS  
-> **Purpose:** This document is your complete preparation kit — script, flow, questions, answers, and strategy for presenting the platform to leadership.  
+> **Tool Name:** CompanyXYZ - Academy LMS
+> **Purpose:** This document is your complete preparation kit — script, flow, questions, answers, and strategy for presenting the platform to leadership.
 > **Golden Rule:** Everything is working. Do NOT change any code.
 
 ---
@@ -64,7 +64,7 @@
 
 ### Opening Line (Use This Exact Line)
 
-> "This is **Relanto - Academy LMS**, an AI-powered Learning Management System we built to automate how the academy tracks training, evaluates interns and employees, and measures their readiness — all in one platform. Let me walk you through it."
+> "This is **CompanyXYZ - Academy LMS**, an AI-powered Learning Management System we built to automate how the academy tracks training, evaluates interns and employees, and measures their readiness — all in one platform. Let me walk you through it."
 
 ---
 
@@ -158,7 +158,7 @@
 
 ### Closing Line
 
-> "That's **Relanto - Academy LMS** — it automates training management, provides AI-driven evaluation, ensures accountability with code-based attendance, and gives leadership real-time visibility into workforce readiness. The entire system runs with 80% local AI, keeping costs low and data private."
+> "That's **CompanyXYZ - Academy LMS** — it automates training management, provides AI-driven evaluation, ensures accountability with code-based attendance, and gives leadership real-time visibility into workforce readiness. The entire system runs with 80% local AI, keeping costs low and data private."
 
 ---
 
@@ -505,7 +505,7 @@ class SessionCreate(BaseModel):
 | Eightfold AI | $50,000 - $200,000 |
 | Phenom | $75,000+ |
 | Workday Learning | $30,000+ |
-| **Relanto Academy LMS** | **~$3,000 - $6,000** |
+| **CompanyXYZ Academy LMS** | **~$3,000 - $6,000** |
 
 ### Cost Per User (at 100 employees)
 - **$2.50 - $5.00 per user per month**
@@ -517,7 +517,7 @@ class SessionCreate(BaseModel):
 
 ### Current Pain Points → How LMS Solves Them
 
-| Pain Point | Current Method | Relanto LMS Solution |
+| Pain Point | Current Method | CompanyXYZ LMS Solution |
 |------------|---------------|---------------------|
 | Training attendance is unreliable | Paper sign-in or honor system | **Rotating code attendance** — changes every 60 sec, prevents proxy |
 | No way to track intern progress | Managers ask individually | **Readiness score** — 10-component real-time score per person |
@@ -665,7 +665,7 @@ class SessionCreate(BaseModel):
 ## 11. QUESTIONS — NON-TECHNICAL
 
 ### Q1: "What is this tool? Explain in simple terms."
-**A:** Relanto Academy LMS is a **web-based platform** that helps the academy manage training, track intern progress, and measure readiness. Think of it as a one-stop dashboard where:
+**A:** CompanyXYZ Academy LMS is a **web-based platform** that helps the academy manage training, track intern progress, and measure readiness. Think of it as a one-stop dashboard where:
 - Admin creates training sessions and the system automatically tracks attendance
 - Interns upload their resume and get instant AI-powered feedback on what to improve
 - Interns practice interviews with an AI that adapts to their level
@@ -696,7 +696,7 @@ class SessionCreate(BaseModel):
 **A:** Built by the development team internally. The modular architecture means any developer familiar with React and Python can extend or maintain it. Adding a new feature follows a clear pattern: add a Pydantic model, a service, a route, and a frontend page.
 
 ### Q8: "How is this different from Moodle or Google Classroom?"
-**A:** Moodle and Google Classroom are general-purpose LMS tools. Relanto Academy LMS is built specifically for **workforce readiness**:
+**A:** Moodle and Google Classroom are general-purpose LMS tools. CompanyXYZ Academy LMS is built specifically for **workforce readiness**:
 - It has **AI-powered resume analysis** — no generic LMS does this
 - It has **AI mock interviews** — unique to our platform
 - It has a **10-component readiness score** — not just course completion
@@ -944,7 +944,7 @@ axios.interceptors.request.use((config) => {
 This means every API call automatically includes the JWT — no manual header setting needed in any component.
 
 ### Q3: "What happens when a user logs in — full flow?"
-**A:** 
+**A:**
 1. User types email + password on login page
 2. React calls `POST /api/auth/login` with `{email, password}` via Axios
 3. FastAPI receives, validates with Pydantic, checks bcrypt hash
@@ -1013,7 +1013,7 @@ Don't forget to highlight these during the demo:
 
 6. **No Self-Registration:** "Only admins create accounts. This is a deliberate security choice — we don't want unauthorized users accessing the system."
 
-7. **The Tool Name:** Always say "**Relanto - Academy LMS**" — not "CareerAI" or just "the platform."
+7. **The Tool Name:** Always say "**CompanyXYZ - Academy LMS**" — not "CareerAI" or just "the platform."
 
 8. **Dark Mode:** The app supports dark/light theme toggle — show it briefly, it's a nice polish detail.
 
@@ -1031,5 +1031,5 @@ Don't forget to highlight these during the demo:
 
 ---
 
-*Last updated: June 2026*  
-*Tool: Relanto - Academy LMS*
+*Last updated: June 2026*
+*Tool: CompanyXYZ - Academy LMS*

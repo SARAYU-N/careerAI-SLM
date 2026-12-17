@@ -18,6 +18,17 @@ axios.interceptors.request.use((config) => {
   return config;
 });
 
+const buildUser = (data, emailFallback) => ({
+  user_id: data.user_id,
+  email: data.email || emailFallback,
+  full_name: data.full_name,
+  role: data.role,
+  must_change_password: !!data.must_change_password,
+  employee_id: data.employee_id || null,
+  department_id: data.department_id || null,
+  manager_id: data.manager_id || null,
+});
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
@@ -36,15 +47,7 @@ export const AuthProvider = ({ children }) => {
     axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
     axios.get('/api/auth/me')
       .then(res => {
-        const fresh = {
-          user_id: res.data.user_id,
-          email: res.data.email,
-          full_name: res.data.full_name,
-          role: res.data.role,
-          employee_id: res.data.employee_id || null,
-          department_id: res.data.department_id || null,
-          manager_id: res.data.manager_id || null,
-        };
+        const fresh = buildUser(res.data);
         localStorage.setItem('user', JSON.stringify(fresh));
         setUser(fresh);
       })
@@ -67,25 +70,24 @@ export const AuthProvider = ({ children }) => {
         full_name: fullName,
         role,
       });
-      
-      const { access_token, user_id, full_name, role: registeredRole } = response.data;
-      
-      // Store auth data
-      localStorage.setItem('access_token', access_token);
-      localStorage.setItem('user', JSON.stringify({
+
+      const { access_token, user_id, full_name, role: registeredRole, must_change_password } = response.data;
+      const nextUser = buildUser({
         user_id,
         email,
         full_name,
-        role: registeredRole
-      }));
-      
-      // Set axios header
+        role: registeredRole,
+        must_change_password,
+      }, email);
+
+      localStorage.setItem('access_token', access_token);
+      localStorage.setItem('user', JSON.stringify(nextUser));
       axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
-      
+
       setToken(access_token);
-      setUser({ user_id, email, full_name, role: registeredRole });
-      
-      return { success: true };
+      setUser(nextUser);
+
+      return { success: true, must_change_password: !!must_change_password };
     } catch (err) {
       const message = err.response?.data?.detail || 'Registration failed';
       setError(message);
@@ -100,19 +102,18 @@ export const AuthProvider = ({ children }) => {
         email,
         password,
       });
-      
-      const { access_token, user_id, full_name, role } = response.data;
-      
-      // Store auth data
-      localStorage.setItem('access_token', access_token);
-      localStorage.setItem('user', JSON.stringify({
+
+      const { access_token, user_id, full_name, role, must_change_password } = response.data;
+      const nextUser = buildUser({
         user_id,
         email,
         full_name,
-        role
-      }));
-      
-      // Set axios header
+        role,
+        must_change_password,
+      }, email);
+
+      localStorage.setItem('access_token', access_token);
+      localStorage.setItem('user', JSON.stringify(nextUser));
       axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
 
       // flushSync forces React to commit the state update synchronously before
@@ -121,10 +122,10 @@ export const AuthProvider = ({ children }) => {
       // redirect loop on the admin → employee login transition.
       flushSync(() => {
         setToken(access_token);
-        setUser({ user_id, email, full_name, role });
+        setUser(nextUser);
       });
 
-      return { success: true, role };
+      return { success: true, role, must_change_password: !!must_change_password };
     } catch (err) {
       const message = err.response?.data?.detail || 'Login failed';
       setError(message);
@@ -134,7 +135,6 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
-      // Call logout endpoint if needed
       if (token) {
         await axios.post('/api/auth/logout', {}, {
           headers: {
@@ -145,13 +145,9 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
-      // Clear local storage
       localStorage.removeItem('access_token');
       localStorage.removeItem('user');
-      
-      // Clear axios header
       delete axios.defaults.headers.common['Authorization'];
-      
       setToken(null);
       setUser(null);
     }
@@ -160,18 +156,10 @@ export const AuthProvider = ({ children }) => {
   const refreshUser = async () => {
     try {
       const res = await axios.get('/api/auth/me');
-      const fresh = {
-        user_id: res.data.user_id,
-        email: res.data.email,
-        full_name: res.data.full_name,
-        role: res.data.role,
-        employee_id: res.data.employee_id || null,
-        department_id: res.data.department_id || null,
-        manager_id: res.data.manager_id || null,
-      };
+      const fresh = buildUser(res.data);
       localStorage.setItem('user', JSON.stringify(fresh));
       setUser(fresh);
-      return { success: true };
+      return { success: true, user: fresh };
     } catch (err) {
       return { success: false };
     }
@@ -200,7 +188,69 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const requestPasswordOtp = async () => {
+    try {
+      setError(null);
+      const res = await axios.post('/api/auth/password-otp', { purpose: 'password_change' });
+      return { success: true, data: res.data };
+    } catch (err) {
+      const message = err.response?.data?.detail || 'Failed to send verification code';
+      setError(message);
+      return { success: false, error: message };
+    }
+  };
+
+  const changePasswordWithOtp = async ({ otp, newPassword, currentPassword }) => {
+    try {
+      setError(null);
+      await axios.post('/api/auth/change-password-otp', {
+        otp,
+        new_password: newPassword,
+        current_password: currentPassword || undefined,
+      });
+      const next = user ? { ...user, must_change_password: false } : user;
+      if (next) {
+        localStorage.setItem('user', JSON.stringify(next));
+        flushSync(() => setUser(next));
+      }
+      return { success: true };
+    } catch (err) {
+      const message = err.response?.data?.detail || 'Failed to change password';
+      setError(message);
+      return { success: false, error: message };
+    }
+  };
+
+  const forgotPassword = async (email) => {
+    try {
+      setError(null);
+      const res = await axios.post('/api/auth/forgot-password', { email });
+      return { success: true, data: res.data };
+    } catch (err) {
+      const message = err.response?.data?.detail || 'Failed to send verification code';
+      setError(message);
+      return { success: false, error: message };
+    }
+  };
+
+  const resetPasswordWithOtp = async ({ email, otp, newPassword }) => {
+    try {
+      setError(null);
+      await axios.post('/api/auth/reset-password', {
+        email,
+        otp,
+        new_password: newPassword,
+      });
+      return { success: true };
+    } catch (err) {
+      const message = err.response?.data?.detail || 'Failed to reset password';
+      setError(message);
+      return { success: false, error: message };
+    }
+  };
+
   const isAuthenticated = !!token && !!user;
+  const mustChangePassword = !!user?.must_change_password;
 
   const value = {
     user,
@@ -208,10 +258,15 @@ export const AuthProvider = ({ children }) => {
     loading,
     error,
     isAuthenticated,
+    mustChangePassword,
     register,
     login,
     logout,
     changePassword,
+    requestPasswordOtp,
+    changePasswordWithOtp,
+    forgotPassword,
+    resetPasswordWithOtp,
     refreshUser,
   };
 

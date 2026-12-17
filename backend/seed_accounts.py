@@ -1,10 +1,14 @@
 """
-Seed Script: Creates exactly the 6 required accounts and wipes any other seeded/demo data.
-Run ONCE: python seed_accounts.py
+Seed Script: Creates the required accounts and migrates old @example.com emails.
+Run: python seed_accounts.py
+
+New candidate accounts get a unique temporary password and must_change_password=True.
+Credentials for newly created users are printed at the end (share securely).
 """
 
 import asyncio
 import os
+import secrets
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -16,13 +20,13 @@ MONGODB_URL = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
 DB_NAME = os.getenv("MONGODB_DB_NAME", "ai_career_platform")
 
 ACCOUNTS = [
-    {"email": "admin@example.com",     "full_name": "Admin User",    "role": "admin",     "password": "password123"},
-    {"email": "abhilash@example.com",  "full_name": "Abhilash Thota","role": "candidate", "password": "password123"},
-    {"email": "shivani@example.com",   "full_name": "Shivani Marri", "role": "candidate", "password": "password123"},
-    {"email": "anagha@example.com",    "full_name": "Anagha Tantry", "role": "candidate", "password": "password123"},
-    {"email": "haripriya@example.com", "full_name": "Hari Priya M",  "role": "candidate", "password": "password123"},
-    {"email": "sanjit@example.com",    "full_name": "Sanjit Teja T", "role": "candidate", "password": "password123"},
-    {"email": "manish@example.com",    "full_name": "Manish Reddy B","role": "candidate", "password": "password123"},
+    {"email": "admin@example.com",              "full_name": "Admin User",       "role": "admin",     "password": "password123", "old_email": None},
+    {"email": "Thota.maintainer@example.com",      "full_name": "Sarayu Thota",   "role": "candidate", "password": None,         "old_email": "maintainer@example.com"},
+    {"email": "Shivani.M@example.com",           "full_name": "Shivani Marri",    "role": "candidate", "password": None,         "old_email": "shivani@example.com"},
+    {"email": "Anagha.Tantry@example.com",       "full_name": "Anagha Tantry",    "role": "candidate", "password": None,         "old_email": "anagha@example.com"},
+    {"email": "HariPriya.M@example.com",         "full_name": "Hari Priya M",     "role": "candidate", "password": None,         "old_email": "haripriya@example.com"},
+    {"email": "Sanjit.Tummalapalli@example.com", "full_name": "Sanjit Teja T",    "role": "candidate", "password": None,         "old_email": "sanjit@example.com"},
+    {"email": "manish.Bowrampet@example.com",    "full_name": "Manish Reddy B",   "role": "candidate", "password": None,         "old_email": "manish@example.com"},
 ]
 
 DEMO_EMAILS = [
@@ -31,9 +35,15 @@ DEMO_EMAILS = [
     "demo@example.com", "test@example.com",
 ]
 
+
 def hash_password(password: str) -> str:
     salt = bcrypt.gensalt()
     return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
+
+
+def generate_temp_password(length: int = 12) -> str:
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%"
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
 async def main():
@@ -46,33 +56,47 @@ async def main():
         return
 
     db = client[DB_NAME]
+    issued_credentials = []
 
     # 1. Remove known demo accounts
     demo_result = await db["users"].delete_many({"email": {"$in": DEMO_EMAILS}})
     print(f"🗑️  Removed {demo_result.deleted_count} demo account(s)")
 
-    # 2. Upsert our 6 required accounts
+    # 2. Upsert required accounts (migrate old @example.com → @example.com when present)
     for acc in ACCOUNTS:
-        existing = await db["users"].find_one({"email": acc["email"]})
+        email = acc["email"].lower()
+        old_email = (acc.get("old_email") or "").lower() or None
+        existing = await db["users"].find_one({"email": email})
+        if not existing and old_email:
+            existing = await db["users"].find_one({"email": old_email})
+
+        is_admin = acc["role"] == "admin"
+
         if existing:
-            # Only fix role and active status — preserve any manually-edited full_name
-            await db["users"].update_one(
-                {"email": acc["email"]},
-                {"$set": {
-                    "role": acc["role"],
-                    "is_active": True,
-                    "updated_at": datetime.utcnow(),
-                }}
-            )
-            print(f"🔄 Updated existing: {acc['email']} ({acc['role']})")
+            updates = {
+                "email": email,
+                "role": acc["role"],
+                "is_active": True,
+                "updated_at": datetime.utcnow(),
+            }
+            # Roll out forced email-OTP password change for non-admins
+            if not is_admin:
+                updates["must_change_password"] = True
+            await db["users"].update_one({"_id": existing["_id"]}, {"$set": updates})
+            if old_email and existing.get("email") == old_email:
+                print(f"📧 Migrated email: {old_email} → {email} ({acc['role']})")
+            else:
+                print(f"🔄 Updated existing: {email} ({acc['role']})")
         else:
+            plain = acc["password"] or generate_temp_password()
             doc = {
-                "email": acc["email"],
-                "password": hash_password(acc["password"]),
+                "email": email,
+                "password": hash_password(plain),
                 "full_name": acc["full_name"],
                 "role": acc["role"],
                 "is_active": True,
                 "is_verified": True,
+                "must_change_password": not is_admin,
                 "skills": [],
                 "created_at": datetime.utcnow(),
                 "updated_at": datetime.utcnow(),
@@ -81,7 +105,8 @@ async def main():
                 "level": 1,
             }
             await db["users"].insert_one(doc)
-            print(f"✅ Created: {acc['email']} ({acc['role']})")
+            issued_credentials.append({"email": email, "password": plain, "role": acc["role"]})
+            print(f"✅ Created: {email} ({acc['role']})")
 
     # 3. Summary
     total = await db["users"].count_documents({})
@@ -91,8 +116,15 @@ async def main():
     print(f"   Total users: {total}")
     print(f"   Admins:      {admin_count}")
     print(f"   Candidates:  {user_count}")
-    print("\n✅ Seed complete!")
 
+    if issued_credentials:
+        print("\n🔐 Temporary credentials (share securely — users must change on first login):")
+        for cred in issued_credentials:
+            print(f"   {cred['role']:10}  {cred['email']:40}  {cred['password']}")
+    else:
+        print("\nℹ️  No new accounts created. Existing candidates flagged must_change_password=True.")
+
+    print("\n✅ Seed complete!")
     client.close()
 
 

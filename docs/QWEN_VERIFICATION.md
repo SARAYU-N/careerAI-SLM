@@ -24,7 +24,7 @@ We classify each AI-enabled feature of the platform into three readiness tiers b
 
 ### 1. READY (Fully Independent of Env Configuration)
 * **Features**: **Resume Analysis** & **Learning Plan Generation**
-* **Rationale**: The code in [gemini_service.py](file:///c:/Users/Relanto/Desktop/Personal_projects/careerAI-SLM/backend/app/services/resume/gemini_service.py) checks if local Ollama is active (`_qwen.is_available()`) on every request. If Ollama is up, it executes on Qwen immediately, completely independent of `AI_PROVIDER`.
+* **Rationale**: The code in [gemini_service.py](backend/app/services/resume/gemini_service.py) checks if local Ollama is active (`_qwen.is_available()`) on every request. If Ollama is up, it executes on Qwen immediately, completely independent of `AI_PROVIDER`.
 
 ### 2. PARTIAL (Requires `AI_PROVIDER=qwen` Configuration)
 * **Features**: **Skill Extraction**, **Assessment Question Generation**, and **Interview Question/Evaluation Generation**
@@ -35,11 +35,11 @@ We classify each AI-enabled feature of the platform into three readiness tiers b
 ## 3. Inspected and Modified Files
 
 ### Files Inspected:
-* [ai_gateway.py](file:///c:/Users/Relanto/Desktop/Personal_projects/careerAI-SLM/backend/app/services/ai_gateway.py)
-* [gemini_service.py](file:///c:/Users/Relanto/Desktop/Personal_projects/careerAI-SLM/backend/app/services/resume/gemini_service.py)
-* [qwen_provider.py](file:///c:/Users/Relanto/Desktop/Personal_projects/careerAI-SLM/backend/app/services/ai/qwen_provider.py)
-* [run_benchmark.py](file:///c:/Users/Relanto/Desktop/Personal_projects/careerAI-SLM/backend/run_benchmark.py)
-* [engine.py](file:///c:/Users/Relanto/Desktop/Personal_projects/careerAI-SLM/backend/app/services/assessment/engine.py)
+* [ai_gateway.py](backend/app/services/ai_gateway.py)
+* [gemini_service.py](backend/app/services/resume/gemini_service.py)
+* [qwen_provider.py](backend/app/services/ai/qwen_provider.py)
+* [run_benchmark.py](backend/run_benchmark.py)
+* [engine.py](backend/app/services/assessment/engine.py)
 
 ### Files Modified:
 * **None** (Only markdown logs created; no backend source changes were made during this verification sprint).

@@ -116,15 +116,16 @@ function AdminSidebar({ collapsed, onToggle }) {
       }}>
         {!collapsed && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{
-              width: 30, height: 30,
-              background: 'linear-gradient(135deg, #38BDF8 0%, #0EA5E9 100%)',
-              borderRadius: 8,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }}>
-              <Shield size={16} color="#fff" strokeWidth={2.5} />
-            </div>
+            <img
+              src="/careerai-logo.png"
+              alt="CareerAI"
+              style={{
+                width: 135,
+                height: 42,
+                objectFit: 'contain',
+                flexShrink: 0,
+              }}
+            />
             <span style={{
               fontFamily: 'var(--font-display)',
               fontSize: 15, fontWeight: 700,
@@ -143,7 +144,15 @@ function AdminSidebar({ collapsed, onToggle }) {
             borderRadius: 8,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            <Shield size={16} color="#fff" strokeWidth={2.5} />
+            <img
+              src="/careerai-logo.png"
+              alt="CareerAI"
+              style={{
+                width: 30,
+                height: 30,
+                objectFit: 'contain',
+              }}
+/>
           </div>
         )}
         {!collapsed && (

@@ -6,7 +6,7 @@ import {
   Edit3, Save, X, Plus, MapPin, Briefcase,
   FileText, Mic, Brain, Award, TrendingUp, BookOpen,
   CheckSquare, Square, ChevronRight, LogOut, Trash2,
-  Building2, Users,
+  Building2, Users, KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Card from '../../components/shared/Card';
@@ -178,6 +178,9 @@ export default function ProfilePage() {
               <>
                 <button className="pf-btn-secondary" onClick={() => setEditing(true)} style={{ fontSize: 12, padding: '6px 12px' }}>
                   <Edit3 size={13} /> Edit Profile
+                </button>
+                <button className="pf-btn-secondary" onClick={() => navigate('/change-password')} style={{ fontSize: 12, padding: '6px 12px' }}>
+                  <KeyRound size={13} /> Change Password
                 </button>
                 <button className="pf-btn-danger" onClick={handleLogout} style={{ fontSize: 12, padding: '6px 12px' }}>
                   <LogOut size={13} /> Sign Out
